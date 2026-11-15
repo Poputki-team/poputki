@@ -1,0 +1,24 @@
+{
+	"name": "Carpool Dev (Node + Postgres)",
+
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "app",
+	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+
+	"forwardPorts": [5173, 3001, "db:5432"],
+
+	"postCreateCommand": "bash -lc 'cd frontend && npm install; cd ../backend && npm install'",
+
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode",
+				"Prisma.prisma",
+				"stylelint.vscode-stylelint"
+			]
+		}
+	},
+
+	"remoteUser": "node"
+}
