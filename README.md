@@ -10,7 +10,7 @@
 | Frontend | React + Vite + TypeScript |
 | Роутинг | React Router |
 | Стейт/данные | TanStack Query (серверные данные) + локальный стейт React |
-| Backend | Node.js + Express + TypeScript + Python fast api (как решим) |
+| Backend | Node.js + Express + TypeScript |
 | БД | PostgreSQL |
 | ORM | Prisma |
 | Валидация | Zod (общая для фронта и бэка) |
@@ -41,7 +41,6 @@
 ### Node.js + Express + TypeScript
 - **Почему Express:** самый низкий порог входа, максимум материалов, не навязывает
   архитектуру. Команда может начать писать бизнес-логику сразу.
--**Может и python fast api**
   
 ### Обязательные библиотеки
 - `zod` — валидация входных данных (объявления, бронирования, авторизация).
@@ -71,6 +70,43 @@
 - Новый участник клонирует репо, открывает в VS Code → «Reopen in Container» → работает.
 - у всех одинаковое окружение независимо от ОС.
 
+
+## Авторизация
+
+Базовая авторизация — VK ID (OAuth 2.1 + PKCE), профиль сохраняется в PostgreSQL,
+сессия — JWT в httpOnly-cookie.
+
+- Подробная инструкция: [`docs/AUTH_VK.md`](docs/AUTH_VK.md)
+
+## Быстрый старт
+
+Нужны Node.js 20+ и Docker (для PostgreSQL).
+
+```bash
+# 1. База данных (порт 5433)
+docker compose up -d db
+
+# 2. Бэкенд
+cd backend
+cp .env.example .env      # заполнить VK_CLIENT_ID и JWT_SECRET
+npm install
+npx prisma migrate dev
+npm run dev               # http://localhost:3001
+
+# 3. Фронтенд (в отдельном терминале)
+cd frontend
+npm install
+npm run dev               # http://localhost:5173 — без VK-входа
+# или для реального входа через VK ID:
+npm run dev:vk            # http://localhost, порт 80
+```
+
+> VK ID пускает `http://localhost` только на 80-м порту. Поэтому для входа
+> через VK фронт запускается командой `npm run dev:vk`, а в `backend/.env`
+> должно быть `FRONTEND_URL=http://localhost`. Подробнее — [`docs/AUTH_VK.md`](docs/AUTH_VK.md).
+
+Проверка API: `curl http://localhost:3001/api/health` → `{"ok":true}`.
+Проверка записи в БД: `cd backend && npm test` или `npm run demo:auth`.
 
 ## Тесты
 
