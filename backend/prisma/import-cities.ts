@@ -5,7 +5,7 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const csvPath = resolve(process.cwd(), 'src/aseets/data.csv');
+const csvPath = resolve(process.cwd(), 'assets/data.csv');
 const batchSize = 500;
 
 type CsvRow = {
