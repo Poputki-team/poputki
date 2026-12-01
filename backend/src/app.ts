@@ -1,0 +1,45 @@
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+
+import { env } from './config/env.js';
+import { errorHandler } from './common/errors/ErrorHandler.js';
+import { notFoundHandler } from './common/middleware/notFound.js';
+import { healthRouter } from './modules/health/health.routes.js';
+
+export function createApp() {
+    const app = express();
+
+    app.disable('x-powered-by');
+
+    app.use(
+        helmet({
+            crossOriginResourcePolicy: {
+                policy: 'cross-origin',
+            },
+        })
+    );
+
+    app.use(
+        cors({
+            origin: env.CORS_ORIGIN,
+            credentials: true,
+        })
+    );
+
+    app.use(express.json({ limit: '1mb' }));
+
+    app.get('/api', (_request, response) => {
+        response.status(200).json({
+            service: 'poputki-api',
+            version: '0.1.0',
+        });
+    });
+
+    app.use('/api/health', healthRouter);
+
+    app.use(notFoundHandler);
+    app.use(errorHandler);
+
+    return app;
+}
