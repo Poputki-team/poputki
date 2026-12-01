@@ -15,6 +15,8 @@ const envSchema = z.object({
         .string()
         .url()
         .default('http://localhost:5173'),
+
+    DATABASE_URL: z.string().url(),
 });
 
 const parsed = envSchema.safeParse(process.env);
