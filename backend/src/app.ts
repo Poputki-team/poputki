@@ -1,12 +1,14 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 
 import { env } from './config/env.js';
 import { errorHandler } from './common/errors/ErrorHandler.js';
 import { notFoundHandler } from './common/middleware/notFound.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 
 export function createApp() {
     const app = express();
@@ -29,6 +31,7 @@ export function createApp() {
     );
 
     app.use(express.json({ limit: '1mb' }));
+    app.use(cookieParser());
 
     app.get('/api', (_request, response) => {
         response.status(200).json({
@@ -40,6 +43,8 @@ export function createApp() {
     app.use('/api/health', healthRouter);
 
     app.use('/api/cities', citiesRouter);
+
+    app.use('/api/auth', authRouter);
 
     app.use(notFoundHandler);
     app.use(errorHandler);
