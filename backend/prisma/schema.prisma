@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RideStatus {
+  PUBLISHED
+  FULL
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum RideRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED_BY_PASSENGER
+  CANCELLED_BY_DRIVER
+  COMPLETED
+}
+
+enum NotificationType {
+  RIDE_CANCELLED
+  REQUEST_CREATED
+  REQUEST_ACCEPTED
+  REQUEST_REJECTED
+  REQUEST_CANCELLED
+  RIDE_COMPLETED
+  REVIEW_RECEIVED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  vkId         String   @unique
+  firstName    String
+  lastName     String
+  avatarUrl    String?
+  phone        String?
+  vkUrl        String?
+  bank         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions       Session[]
+  cars           Car[]
+  rides          Ride[]         @relation("RideDriver")
+  templates      RideTemplate[]
+  rideRequests   RideRequest[]  @relation("RequestPassenger")
+  reviewsWritten Review[]       @relation("ReviewAuthor")
+  reviewsReceived Review[]      @relation("ReviewTarget")
+  notifications  Notification[]
+  reportsFiled   Report[]       @relation("ReportAuthor")
+  reportsAgainst Report[]       @relation("ReportTarget")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model City {
+  id        String   @id
+  name      String
+  region    String
+  latitude  Float
+  longitude Float
+
+  ridesFrom Ride[]         @relation("RideFrom")
+  ridesTo   Ride[]         @relation("RideTo")
+  templatesFrom RideTemplate[] @relation("TemplateFrom")
+  templatesTo   RideTemplate[] @relation("TemplateTo")
+}
+
+model Car {
+  id        String   @id @default(cuid())
+  ownerId   String
+  make      String
+  model     String
+  color     String
+  year      Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  rides Ride[]
+
+  @@index([ownerId])
+}
+
+model RideTemplate {
+  id          String   @id @default(cuid())
+  driverId    String
+  fromCityId  String
+  toCityId    String
+  carId       String
+  price       Decimal  @db.Decimal(10, 2)
+  seatsTotal  Int
+  description String?  @db.VarChar(500)
+  amenities   String[] @default([])
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  driver   User  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  fromCity City  @relation("TemplateFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity   City  @relation("TemplateTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  car      Car   @relation(fields: [carId], references: [id], onDelete: Restrict)
+  rides    Ride[]
+
+  @@index([driverId, isActive])
+}
+
+model Ride {
+  id             String     @id @default(cuid())
+  driverId       String
+  templateId     String?
+  fromCityId     String
+  toCityId       String
+  carId          String
+  departureAt    DateTime
+  price          Decimal    @db.Decimal(10, 2)
+  seatsTotal     Int
+  seatsAvailable Int
+  status         RideStatus @default(PUBLISHED)
+  description    String?    @db.VarChar(500)
+  amenities      String[]   @default([])
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  driver      User         @relation("RideDriver", fields: [driverId], references: [id], onDelete: Restrict)
+  template    RideTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  fromCity    City         @relation("RideFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity      City         @relation("RideTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  car         Car          @relation(fields: [carId], references: [id], onDelete: Restrict)
+  requests    RideRequest[]
+  reviews     Review[]
+  reports     Report[]
+
+  @@index([status, departureAt])
+  @@index([fromCityId, toCityId, departureAt])
+  @@index([driverId, departureAt])
+  @@index([templateId])
+}
+
+model RideRequest {
+  id          String            @id @default(cuid())
+  rideId      String
+  passengerId String
+  seats       Int
+  message     String?           @db.VarChar(500)
+  status      RideRequestStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  ride      Ride @relation(fields: [rideId], references: [id], onDelete: Restrict)
+  passenger User @relation("RequestPassenger", fields: [passengerId], references: [id], onDelete: Restrict)
+
+  @@index([rideId, status])
+  @@index([passengerId, createdAt])
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  rideId       String
+  authorId     String
+  targetUserId String
+  rating       Decimal  @db.Decimal(2, 1)
+  text         String?  @db.VarChar(1000)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ride   Ride @relation(fields: [rideId], references: [id], onDelete: Restrict)
+  author User @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  target User @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+
+  @@unique([rideId, authorId, targetUserId])
+  @@index([targetUserId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  payload   Json             @default("{}")
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  authorId     String
+  targetUserId String
+  rideId       String?
+  reason       String       @db.VarChar(100)
+  description  String?      @db.VarChar(2000)
+  status       ReportStatus @default(OPEN)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  author User @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  target User @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  ride   Ride? @relation(fields: [rideId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetUserId, createdAt])
+}
