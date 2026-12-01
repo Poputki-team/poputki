@@ -1,0 +1,19 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
+.line {
+  height: 12px;
+  border-radius: calc(var(--radius-base) / 2);
+  background-color: var(--color-surface-subtle);
+}
+
+.lineShort {
+  width: 55%;
+}

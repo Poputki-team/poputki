@@ -1,15 +1,12 @@
-import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
-import { Footer } from './components/Footer';
-import { Header } from './components/Header';
-import { CreateRidePage } from './pages/CreateRidePage';
-import { DriverPage } from './pages/DriverPage';
-import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { RidePage } from './pages/RidePage';
-import { SearchPage } from './pages/SearchPage';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useAuth } from './auth/AuthContext';
+import { PageLayout } from './components/PageLayout/PageLayout';
+import { FeedPage } from './pages/FeedPage/FeedPage';
+import { LoginPage } from './pages/LoginPage/LoginPage';
+import { MyRidesPage } from './pages/MyRidesPage/MyRidesPage';
+import { ProfilePage } from './pages/ProfilePage/ProfilePage';
+import { TemplatesPage } from './pages/TemplatesPage/TemplatesPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -19,25 +16,67 @@ function ScrollToTop() {
   return null;
 }
 
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return (
+      <PageLayout>
+        <p>Загрузка…</p>
+      </PageLayout>
+    );
+  }
+
+  if (!user) {
+    const next = `${location.pathname}${location.search}`;
+    const target = next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`;
+    return <Navigate to={target} replace />;
+  }
+
+  return <>{children}</>;
+}
+
 function App() {
   return (
-    <div className="app-shell">
-      <Header />
-      <main className="app-main">
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/rides/new" element={<CreateRidePage />} />
-          <Route path="/rides/:id" element={<RidePage />} />
-          <Route path="/drivers/:id" element={<DriverPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </main>
-      <Footer />
-    </div>
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <FeedPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/templates"
+          element={
+            <RequireAuth>
+              <TemplatesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/my-rides"
+          element={
+            <RequireAuth>
+              <MyRidesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route path="/login" element={<LoginPage />} />
+      </Routes>
+    </>
   );
 }
 

@@ -1,0 +1,25 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 420px;
+  margin: var(--space-xl) auto;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  text-align: center;
+}
+
+.error {
+  color: var(--color-text-secondary);
+}
+
+.vkButton {
+  width: 100%;
+}
+
+.loading {
+  color: var(--color-text-secondary);
+}
