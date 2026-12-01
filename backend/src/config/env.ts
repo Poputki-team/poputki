@@ -17,6 +17,22 @@ const envSchema = z.object({
         .default('http://localhost:5173'),
 
     DATABASE_URL: z.string().url(),
+
+    SESSION_COOKIE_NAME: z.string().default('poputki_session'),
+
+    SESSION_TTL_DAYS: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(90)
+        .default(30),
+
+    VK_CLIENT_ID: z.string().min(1),
+    VK_SERVICE_TOKEN: z.string().min(1),
+    VK_REDIRECT_URI: z.string().url(),
+
+    VK_STATE_COOKIE_NAME: z.string().default('poputki_vk_state'),
+    VK_STATE_TTL_SECONDS: z.coerce.number().int().min(60).max(600).default(300),
 });
 
 const parsed = envSchema.safeParse(process.env);

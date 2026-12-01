@@ -575,10 +575,10 @@ const profileSchema = z.object({
 	),
 });
 
-export const authRouter = Router();
+export const authRoutes = Router();
 
 /** Шаг 1: генерируем PKCE + state и уводим пользователя на форму VK ID. */
-authRouter.get('/vk/start', (req, res) => {
+authRoutes.get('/vk/start', (req, res) => {
 	const state = randomToken(32);
 	const verifier = randomToken(32);
 	const next = safeNext(req.query.next);
@@ -595,7 +595,7 @@ authRouter.get('/vk/start', (req, res) => {
 });
 
 /** Шаг 2: VK возвращает code + device_id + state, меняем code на токены и сохраняем юзера. */
-authRouter.get('/vk/callback', async (req, res) => {
+authRoutes.get('/vk/callback', async (req, res) => {
 	const saved = decodeState(req.cookies?.[STATE_COOKIE]);
 	const next = safeNext(saved?.next);
 	res.clearCookie(STATE_COOKIE, { path: '/' });
@@ -661,7 +661,7 @@ authRouter.get('/vk/callback', async (req, res) => {
 });
 
 /** Текущий пользователь из JWT-cookie. */
-authRouter.get('/me', async (req, res) => {
+authRoutes.get('/me', async (req, res) => {
 	const token = req.cookies?.[SESSION_COOKIE];
 	const userId = typeof token === 'string' ? await readSessionToken(token) : null;
 
@@ -681,7 +681,7 @@ authRouter.get('/me', async (req, res) => {
 });
 
 /** Обновление профиля попутчика: имя, VK, телефон и банк для переводов. */
-authRouter.patch('/me', async (req, res) => {
+authRoutes.patch('/me', async (req, res) => {
 	const token = req.cookies?.[SESSION_COOKIE];
 	const userId = typeof token === 'string' ? await readSessionToken(token) : null;
 
@@ -715,7 +715,7 @@ authRouter.patch('/me', async (req, res) => {
 	}
 });
 
-authRouter.post('/logout', (_req, res) => {
+authRoutes.post('/logout', (_req, res) => {
 	res.clearCookie(SESSION_COOKIE, { path: '/' });
 	res.status(204).end();
 });
@@ -727,7 +727,7 @@ import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { env } from './env.js';
-import { authRouter } from './routes/auth.js';
+import { authRoutes } from './routes/auth.js';
 
 export function createApp() {
 	const app = express();
@@ -747,7 +747,7 @@ export function createApp() {
 		res.json({ ok: true });
 	});
 
-	app.use('/api/auth', authRouter);
+	app.use('/api/auth', authRoutes);
 
 	app.use((_req, res) => {
 		res.status(404).json({ error: 'not_found' });
