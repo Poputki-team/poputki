@@ -42,27 +42,27 @@ enum ReportStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  vkId         String   @unique
-  firstName    String
-  lastName     String
-  avatarUrl    String?
-  phone        String?
-  vkUrl        String?
-  bank         String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(cuid())
+  vkId      String   @unique
+  firstName String
+  lastName  String
+  avatarUrl String?
+  phone     String?
+  vkUrl     String?
+  bank      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  sessions       Session[]
-  cars           Car[]
-  rides          Ride[]         @relation("RideDriver")
-  templates      RideTemplate[]
-  rideRequests   RideRequest[]  @relation("RequestPassenger")
-  reviewsWritten Review[]       @relation("ReviewAuthor")
-  reviewsReceived Review[]      @relation("ReviewTarget")
-  notifications  Notification[]
-  reportsFiled   Report[]       @relation("ReportAuthor")
-  reportsAgainst Report[]       @relation("ReportTarget")
+  sessions        Session[]
+  cars            Car[]
+  rides           Ride[]         @relation("RideDriver")
+  templates       RideTemplate[]
+  rideRequests    RideRequest[]  @relation("RequestPassenger")
+  reviewsWritten  Review[]       @relation("ReviewAuthor")
+  reviewsReceived Review[]       @relation("ReviewTarget")
+  notifications   Notification[]
+  reportsFiled    Report[]       @relation("ReportAuthor")
+  reportsAgainst  Report[]       @relation("ReportTarget")
 }
 
 model Session {
@@ -106,8 +106,8 @@ model Car {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  rides Ride[]
+  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  rides     Ride[]
   templates RideTemplate[]
 
   @@index([ownerId])
@@ -127,10 +127,10 @@ model RideTemplate {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  driver   User  @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  fromCity City  @relation("TemplateFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
-  toCity   City  @relation("TemplateTo", fields: [toCityId], references: [id], onDelete: Restrict)
-  car      Car   @relation(fields: [carId], references: [id], onDelete: Restrict)
+  driver   User   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  fromCity City   @relation("TemplateFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity   City   @relation("TemplateTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  car      Car    @relation(fields: [carId], references: [id], onDelete: Restrict)
   rides    Ride[]
 
   @@index([driverId, isActive])
@@ -153,14 +153,14 @@ model Ride {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  driver      User         @relation("RideDriver", fields: [driverId], references: [id], onDelete: Restrict)
-  template    RideTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  fromCity    City         @relation("RideFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
-  toCity      City         @relation("RideTo", fields: [toCityId], references: [id], onDelete: Restrict)
-  car         Car          @relation(fields: [carId], references: [id], onDelete: Restrict)
-  requests    RideRequest[]
-  reviews     Review[]
-  reports     Report[]
+  driver   User          @relation("RideDriver", fields: [driverId], references: [id], onDelete: Restrict)
+  template RideTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  fromCity City          @relation("RideFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity   City          @relation("RideTo", fields: [toCityId], references: [id], onDelete: Restrict)
+  car      Car           @relation(fields: [carId], references: [id], onDelete: Restrict)
+  requests RideRequest[]
+  reviews  Review[]
+  reports  Report[]
 
   @@index([status, departureAt])
   @@index([fromCityId, toCityId, departureAt])
@@ -227,8 +227,8 @@ model Report {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  author User @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  target User @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  author User  @relation("ReportAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  target User  @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
   ride   Ride? @relation(fields: [rideId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
