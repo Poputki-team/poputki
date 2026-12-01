@@ -79,16 +79,21 @@ model Session {
 }
 
 model City {
-  id        String   @id
-  name      String
-  region    String
-  latitude  Float
-  longitude Float
+  id           String  @id
+  region       String
+  municipality String?
+  name         String
+  type         String
+  latitude     Float?
+  longitude    Float?
 
-  ridesFrom Ride[]         @relation("RideFrom")
-  ridesTo   Ride[]         @relation("RideTo")
+  ridesFrom     Ride[]         @relation("RideFrom")
+  ridesTo       Ride[]         @relation("RideTo")
   templatesFrom RideTemplate[] @relation("TemplateFrom")
   templatesTo   RideTemplate[] @relation("TemplateTo")
+
+  @@index([name])
+  @@index([region, name])
 }
 
 model Car {
@@ -103,6 +108,7 @@ model Car {
 
   owner User  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   rides Ride[]
+  templates RideTemplate[]
 
   @@index([ownerId])
 }
