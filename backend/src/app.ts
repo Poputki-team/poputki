@@ -9,6 +9,7 @@ import { notFoundHandler } from './common/middleware/notFound.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { usersRouter } from './modules/users/users.routes.js';
 
 export function createApp() {
     const app = express();
@@ -45,6 +46,8 @@ export function createApp() {
     app.use('/api/cities', citiesRouter);
 
     app.use('/api/auth', authRouter);
+
+    app.use('/api/users', usersRouter);
 
     app.use(notFoundHandler);
     app.use(errorHandler);
