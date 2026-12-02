@@ -1,7 +1,6 @@
 .root {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-sm);
   width: 100%;
   min-height: var(--control-height);
@@ -10,28 +9,62 @@
   border-radius: var(--radius-base);
   background-color: var(--color-surface);
   color: var(--color-text-primary);
-  font-family: inherit;
   font-size: var(--font-size-base);
   font-weight: 600;
   line-height: 1.2;
+}
+
+.city {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cityEnd {
+  text-align: right;
+}
+
+.swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-accent);
+  font-family: inherit;
+  line-height: 1;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.root:hover {
+.swap:hover {
   border-color: var(--color-accent);
-  background-color: var(--color-surface-subtle);
-  color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+  transform: rotate(180deg);
 }
 
-.root:focus-visible {
+.swap:active {
+  transform: rotate(180deg) scale(0.92);
+}
+
+.swap:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-.arrow {
-  color: var(--color-accent);
-  font-size: 1.125rem;
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
 }
