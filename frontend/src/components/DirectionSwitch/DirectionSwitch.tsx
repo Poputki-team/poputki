@@ -11,18 +11,41 @@ export function DirectionSwitch({ value, onChange }: DirectionSwitchProps) {
   const from = isForward ? 'Юго-Камский' : 'Пермь';
   const to = isForward ? 'Пермь' : 'Юго-Камский';
 
+export function DirectionSwitch({ from, to, onSwap }: DirectionSwitchProps) {
   return (
-    <button
-      type="button"
-      className={styles.root}
-      aria-label="Поменять направление поездки"
-      onClick={() => onChange(isForward ? 'perm-yugo' : 'yugo-perm')}
-    >
-      <span>{from}</span>
-      <span className={styles.arrow} aria-hidden="true">
-        ⇄
+    <div className={styles.root}>
+      <span className={styles.city} title={from}>
+        {from}
       </span>
-      <span>{to}</span>
-    </button>
+      <button
+        type="button"
+        className={styles.swap}
+        aria-label={`Поменять направление: ${from} — ${to}`}
+        title="Поменять направление"
+        onClick={onSwap}
+      >
+        <svg
+          className={styles.icon}
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4 7h13" />
+          <path d="m14 4 3 3-3 3" />
+          <path d="M20 17H7" />
+          <path d="m10 20-3-3 3-3" />
+        </svg>
+      </button>
+      <span className={`${styles.city} ${styles.cityEnd}`} title={to}>
+        {to}
+      </span>
+    </div>
   );
 }

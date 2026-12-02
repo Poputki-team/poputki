@@ -379,7 +379,6 @@ Tests must verify actual behavior rather than merely increase code coverage.
 # 16. Documentation
 
 - Update documentation when changing architecture, API contracts, database structure, or development procedures.
-- Keep `docs/STACK.md` synchronized with approved technology decisions. *(Файл пока не создан, планируется)*
 - Update `docs/AUTH_VK.md` when authentication behavior changes.
 - Document significant architectural decisions in ADRs.
 - Do not create documentation files that duplicate existing documentation.

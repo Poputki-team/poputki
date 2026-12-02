@@ -10,6 +10,7 @@ build/
 
 # Переменные окружения
 .env
+.env.*
 .env.local
 .env.*.local
 
@@ -38,3 +39,5 @@ coverage/
 
 # Прочее
 *.pem
+
+.DS_Store
