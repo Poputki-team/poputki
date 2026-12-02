@@ -1,10 +1,15 @@
+import type { RideDirection } from '../../lib/route';
 import styles from './DirectionSwitch.module.css';
 
 type DirectionSwitchProps = {
-  from: string;
-  to: string;
-  onSwap: () => void;
+  value: RideDirection;
+  onChange: (direction: RideDirection) => void;
 };
+
+export function DirectionSwitch({ value, onChange }: DirectionSwitchProps) {
+  const isForward = value === 'yugo-perm';
+  const from = isForward ? 'Юго-Камский' : 'Пермь';
+  const to = isForward ? 'Пермь' : 'Юго-Камский';
 
 export function DirectionSwitch({ from, to, onSwap }: DirectionSwitchProps) {
   return (

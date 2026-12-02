@@ -1,26 +1,41 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
+import { CountdownNotice } from '../../components/CountdownNotice/CountdownNotice';
 import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import { parseRole, type RideRole } from '../../lib/role';
+import { parseDirection, type RideDirection } from '../../lib/route';
+import { useRides } from '../../rides/RidesContext';
 import styles from './FeedPage.module.css';
 
 export function FeedPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const role = parseRole(searchParams.get('role'));
-  const [direction, setDirection] = useState({ from: 'Пермь', to: 'Юго-Камский' });
+  const direction = parseDirection(searchParams.get('direction'));
+  const { feed } = useRides();
+  // Водители видят попутчиков, попутчики — водителей.
+  // Показываем только поездки выбранного направления.
+  const visibleFeed = feed.filter((ride) => ride.role !== role && ride.direction === direction);
 
-  const swapDirection = () => {
-    setDirection((current) => ({ from: current.to, to: current.from }));
-  };
+  const nearestDeparture =
+    visibleFeed
+      .map((ride) => ride.departureAt)
+      .filter((departureAt) => new Date(departureAt).getTime() > Date.now())
+      .sort((first, second) => new Date(first).getTime() - new Date(second).getTime())[0] ?? null;
 
   const changeRole = (nextRole: RideRole) => {
     const params = new URLSearchParams(searchParams);
     params.set('role', nextRole);
+    setSearchParams(params, { replace: true });
+  };
+
+  const changeDirection = (nextDirection: RideDirection) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('direction', nextDirection);
     setSearchParams(params, { replace: true });
   };
 
@@ -35,15 +50,22 @@ export function FeedPage() {
         </>
       }
       controls={
-        <>
+        <div className={styles.controls}>
           <Button onClick={() => navigate('/templates')}>Предложить поездку</Button>
-          <DirectionSwitch from={direction.from} to={direction.to} onSwap={swapDirection} />
-        </>
+          <Button variant="secondary" onClick={() => navigate('/search')}>
+            Найти поездку
+          </Button>
+          <DirectionSwitch value={direction} onChange={changeDirection} />
+        </div>
       }
     >
       <div className={styles.cards}>
-        <RideCard />
-        <RideCard />
+        <CountdownNotice departureAt={nearestDeparture} />
+        {visibleFeed.length > 0 ? (
+          visibleFeed.map((ride) => <RideCard key={ride.id} ride={ride} variant="feed" />)
+        ) : (
+          <p className={styles.hint}>Пока нет поездок для этой роли.</p>
+        )}
       </div>
     </PageLayout>
   );

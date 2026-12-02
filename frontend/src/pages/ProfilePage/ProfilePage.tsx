@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/Button/Button';
-import { LinkButton } from '../../components/LinkButton/LinkButton';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import {
@@ -11,7 +10,6 @@ import {
   isValidPhone,
   loadProfile,
   saveProfile,
-  toTelHref,
   type Profile,
 } from '../../lib/profile';
 import { buildRoleSearch, parseRole, type RideRole } from '../../lib/role';
@@ -160,14 +158,6 @@ export function ProfilePage() {
           <>
             <div className={styles.contacts}>
               <p className={styles.phone}>{formatPhone(profile.phone)}</p>
-              <div className={styles.actions}>
-                <LinkButton href={toTelHref(profile.phone)} variant="secondary">
-                  Позвонить
-                </LinkButton>
-                <LinkButton href={profile.vkUrl} target="_blank" rel="noopener noreferrer">
-                  Написать в ВК
-                </LinkButton>
-              </div>
             </div>
 
             <section className={styles.about}>

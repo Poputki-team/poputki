@@ -4,6 +4,88 @@
   gap: var(--space-md);
 }
 
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.actionButtons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.viewSwitch {
+  display: flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
+.viewOption {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-base) - 2px);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.viewOption:hover {
+  color: var(--color-text-primary);
+}
+
+.viewOption:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.viewOptionActive,
+.viewOptionActive:hover {
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .hint {
   color: var(--color-text-secondary);
+}
+
+@media (min-width: 768px) {
+  .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .viewSwitch {
+    flex: 1 1 260px;
+  }
+
+  .controls > button {
+    flex: 1 1 220px;
+    width: auto;
+  }
+
+  .actionButtons {
+    flex: 0 0 auto;
+    flex-direction: row;
+  }
 }
