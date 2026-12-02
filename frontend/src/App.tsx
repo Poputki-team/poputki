@@ -6,6 +6,7 @@ import { FeedPage } from './pages/FeedPage/FeedPage';
 import { LoginPage } from './pages/LoginPage/LoginPage';
 import { MyRidesPage } from './pages/MyRidesPage/MyRidesPage';
 import { ProfilePage } from './pages/ProfilePage/ProfilePage';
+import { SearchPage } from './pages/SearchPage/SearchPage';
 import { TemplatesPage } from './pages/TemplatesPage/TemplatesPage';
 
 function ScrollToTop() {
@@ -55,6 +56,14 @@ function App() {
           element={
             <RequireAuth>
               <TemplatesPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <RequireAuth>
+              <SearchPage />
             </RequireAuth>
           }
         />

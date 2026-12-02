@@ -20,6 +20,13 @@ export function formatRideDate(date: string): string {
 }
 
 /**
+ * Форматирует цену поездки: «800 ₽».
+ */
+export function formatRidePrice(price: number): string {
+  return `${new Intl.NumberFormat('ru-RU').format(price)} ₽`;
+}
+
+/**
  * Форматирует время отправления или период «с … до …».
  * Возвращает пустую строку, если время отправления некорректно.
  */
@@ -34,6 +41,23 @@ export function formatRideTime(departureAt: string, arrivalAt?: string | null): 
   if (Number.isNaN(arrival.getTime())) return start;
 
   return `с ${start} до ${formatClock(arrival)}`;
+}
+
+/**
+ * Форматирует диапазон времени отправления попутчика: «18:00–19:00».
+ * Для попутчика в arrivalAt хранится конец желаемого диапазона отправления.
+ */
+export function formatRideTimeRange(departureAt: string, rangeEndAt?: string | null): string {
+  const departure = new Date(departureAt);
+  if (Number.isNaN(departure.getTime())) return '';
+
+  const start = formatClock(departure);
+  if (!rangeEndAt) return start;
+
+  const rangeEnd = new Date(rangeEndAt);
+  if (Number.isNaN(rangeEnd.getTime())) return start;
+
+  return `${start}–${formatClock(rangeEnd)}`;
 }
 
 /**

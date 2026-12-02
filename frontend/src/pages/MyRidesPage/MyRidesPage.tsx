@@ -1,19 +1,23 @@
-import { useState } from 'react';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import type { RideCardAction, RideCardData } from '../../components/RideCard/types';
-import { DEMO_MY_RIDES } from '../../lib/demoRides';
+import { copyToClipboard } from '../../lib/clipboard';
+import { useRides } from '../../rides/RidesContext';
+import { buildRideClipboardText } from '../../rides/templateRides';
 import styles from './MyRidesPage.module.css';
 
 export function MyRidesPage() {
-  const [rides, setRides] = useState<RideCardData[]>(DEMO_MY_RIDES);
+  const { feed, updateFeedRide, deleteFeedRide } = useRides();
+  // TODO(backend): показывать только поездки текущего автора, сейчас в демо автор один.
+  const rides = feed;
 
-  const handleAction = (action: RideCardAction, ride: RideCardData) => {
+  const handleAction = async (action: RideCardAction, ride: RideCardData) => {
     if (action === 'delete') {
-      setRides((previous) => previous.filter((item) => item.id !== ride.id));
+      deleteFeedRide(ride.id);
+      return;
     }
     if (action === 'copy') {
-      setRides((previous) => [...previous, { ...ride, id: `${ride.id}-copy-${previous.length}` }]);
+      return copyToClipboard(buildRideClipboardText(ride));
     }
   };
 
@@ -24,7 +28,13 @@ export function MyRidesPage() {
         {rides.length > 0 ? (
           <div className={styles.cards}>
             {rides.map((ride) => (
-              <RideCard key={ride.id} ride={ride} variant="my-rides" onAction={handleAction} />
+              <RideCard
+                key={ride.id}
+                ride={ride}
+                variant="my-rides"
+                onAction={handleAction}
+                onSave={updateFeedRide}
+              />
             ))}
           </div>
         ) : (

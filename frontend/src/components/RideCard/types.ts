@@ -1,3 +1,4 @@
+import type { RideDirection } from '../../lib/route';
 import type { RideRole } from '../../lib/role';
 
 export type RideAuthor = {
@@ -12,6 +13,8 @@ export type RideCardData = {
   id: string;
   author: RideAuthor;
   role: RideRole;
+  /** Направление маршрута: Юго-Камский → Пермь или обратно. */
+  direction: RideDirection;
   /** Дата поездки в формате YYYY-MM-DD. */
   date: string;
   /** Время отправления в формате ISO. */
@@ -26,6 +29,9 @@ export type RideCardData = {
   description?: string | null;
 };
 
-export type RideCardVariant = 'feed' | 'my-rides' | 'templates';
+/** Шаблон хранится без даты: она подставляется при показе карточки. */
+export type RideTemplateSeed = Omit<RideCardData, 'date'>;
+
+export type RideCardVariant = 'feed' | 'my-rides' | 'templates' | 'published';
 
 export type RideCardAction = 'copy' | 'edit' | 'delete' | 'template' | 'publish';

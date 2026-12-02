@@ -152,6 +152,117 @@
   width: 100%;
 }
 
+.copied {
+  position: absolute;
+  top: calc(var(--space-sm) + 36px);
+  right: var(--space-sm);
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.editForm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.label {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.input {
+  min-height: var(--control-height);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.textarea {
+  min-height: 88px;
+  padding: var(--space-sm);
+  resize: vertical;
+}
+
+.editActions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.editActions .footerButton,
+.dialogActions .footerButton {
+  flex: 1;
+  width: auto;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  background-color: color-mix(in srgb, var(--color-text-primary) 35%, transparent);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  width: 100%;
+  max-width: 360px;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
+.dialogTitle {
+  font-size: 1.125rem;
+}
+
+.dialogActions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+@media (max-width: 560px) {
+  .actions {
+    position: static;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 420px) {
   .card {
     grid-template-columns: 88px minmax(0, 1fr);
@@ -162,5 +273,9 @@
   .avatar {
     width: 56px;
     height: 56px;
+  }
+
+  .editGrid {
+    grid-template-columns: 1fr;
   }
 }

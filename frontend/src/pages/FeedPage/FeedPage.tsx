@@ -5,23 +5,36 @@ import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitc
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
-import { DEMO_FEED_RIDES } from '../../lib/demoRides';
 import { parseRole, type RideRole } from '../../lib/role';
+import { parseDirection, type RideDirection } from '../../lib/route';
+import { useRides } from '../../rides/RidesContext';
 import styles from './FeedPage.module.css';
 
 export function FeedPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const role = parseRole(searchParams.get('role'));
+  const direction = parseDirection(searchParams.get('direction'));
+  const { feed } = useRides();
+  // Водители видят попутчиков, попутчики — водителей.
+  // Показываем только поездки выбранного направления.
+  const visibleFeed = feed.filter((ride) => ride.role !== role && ride.direction === direction);
 
   const nearestDeparture =
-    DEMO_FEED_RIDES.map((ride) => ride.departureAt)
+    visibleFeed
+      .map((ride) => ride.departureAt)
       .filter((departureAt) => new Date(departureAt).getTime() > Date.now())
       .sort((first, second) => new Date(first).getTime() - new Date(second).getTime())[0] ?? null;
 
   const changeRole = (nextRole: RideRole) => {
     const params = new URLSearchParams(searchParams);
     params.set('role', nextRole);
+    setSearchParams(params, { replace: true });
+  };
+
+  const changeDirection = (nextDirection: RideDirection) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('direction', nextDirection);
     setSearchParams(params, { replace: true });
   };
 
@@ -36,17 +49,22 @@ export function FeedPage() {
         </>
       }
       controls={
-        <>
+        <div className={styles.controls}>
           <Button onClick={() => navigate('/templates')}>Предложить поездку</Button>
-          <DirectionSwitch />
-        </>
+          <Button variant="secondary" onClick={() => navigate('/search')}>
+            Найти поездку
+          </Button>
+          <DirectionSwitch value={direction} onChange={changeDirection} />
+        </div>
       }
     >
       <div className={styles.cards}>
         <CountdownNotice departureAt={nearestDeparture} />
-        {DEMO_FEED_RIDES.map((ride) => (
-          <RideCard key={ride.id} ride={ride} variant="feed" />
-        ))}
+        {visibleFeed.length > 0 ? (
+          visibleFeed.map((ride) => <RideCard key={ride.id} ride={ride} variant="feed" />)
+        ) : (
+          <p className={styles.hint}>Пока нет поездок для этой роли.</p>
+        )}
       </div>
     </PageLayout>
   );

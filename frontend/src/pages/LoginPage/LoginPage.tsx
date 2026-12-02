@@ -6,8 +6,9 @@ import { PageLayout } from '../../components/PageLayout/PageLayout';
 import styles from './LoginPage.module.css';
 
 function safeNext(value: string | null): string {
-  if (!value) return '/';
-  return value.startsWith('/') && !value.startsWith('//') ? value : '/';
+  // После входа пользователь попадает в шаблоны в роли водителя.
+  if (!value) return '/templates?role=driver';
+  return value.startsWith('/') && !value.startsWith('//') ? value : '/templates?role=driver';
 }
 
 async function isBackendAvailable(): Promise<boolean> {
