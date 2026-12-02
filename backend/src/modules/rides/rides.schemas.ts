@@ -42,3 +42,18 @@ export const RideSearchSchema = z.object({
 });
 
 export type CreateRideInput = z.infer<typeof CreateRideSchema>;
+
+export const UpdateRideSchema = z
+    .object({
+        fromCityId: z.string().min(1).optional(),
+        toCityId: z.string().min(1).optional(),
+        carId: z.string().min(1).optional(),
+        departureAt: z.string().datetime({ offset: true }).optional(),
+        price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/).optional(),
+        seatsTotal: z.number().int().min(1).max(6).optional(),
+        description: z.string().trim().max(500).nullable().optional(),
+        amenities: z.array(z.enum(RideAmenities)).optional(),
+    })
+    .refine((value) => Object.keys(value).length > 0, {
+        message: 'Укажите хотя бы одно поле для изменения',
+    });
