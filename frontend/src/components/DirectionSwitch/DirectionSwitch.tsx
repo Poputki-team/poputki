@@ -11,7 +11,10 @@ export function DirectionSwitch({ value, onChange }: DirectionSwitchProps) {
   const from = isForward ? 'Юго-Камский' : 'Пермь';
   const to = isForward ? 'Пермь' : 'Юго-Камский';
 
-export function DirectionSwitch({ from, to, onSwap }: DirectionSwitchProps) {
+  const handleSwap = () => {
+    onChange(isForward ? 'perm-yugo' : 'yugo-perm');
+  };
+
   return (
     <div className={styles.root}>
       <span className={styles.city} title={from}>
@@ -22,7 +25,7 @@ export function DirectionSwitch({ from, to, onSwap }: DirectionSwitchProps) {
         className={styles.swap}
         aria-label={`Поменять направление: ${from} — ${to}`}
         title="Поменять направление"
-        onClick={onSwap}
+        onClick={handleSwap}
       >
         <svg
           className={styles.icon}

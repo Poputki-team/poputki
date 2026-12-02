@@ -41,3 +41,5 @@ coverage/
 *.pem
 
 .DS_Store
+
+repomix-output.xml

@@ -62,7 +62,7 @@ usersRouter.patch('/me', requireAuth, async (request, response, next) => {
             }),
         };
 
-        const user = await prisma.user.update({
+        await prisma.user.update({
             where: { id: currentUser.id },
             data,
         });

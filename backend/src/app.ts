@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 
 import { env } from './config/env.js';
@@ -29,6 +30,15 @@ export function createApp() {
         cors({
             origin: env.CORS_ORIGIN,
             credentials: true,
+        })
+    );
+
+    app.use(
+        rateLimit({
+            windowMs: 15 * 60 * 1000,
+            max: 100,
+            standardHeaders: true,
+            legacyHeaders: false,
         })
     );
 

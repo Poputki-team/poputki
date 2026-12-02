@@ -79,7 +79,7 @@ model Session {
 }
 
 model City {
-  id           String  @id
+  id           String  @id @default(cuid())
   region       String
   municipality String?
   name         String
