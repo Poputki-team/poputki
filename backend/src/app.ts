@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './common/errors/ErrorHandler.js';
 import { notFoundHandler } from './common/middleware/notFound.js';
 import { healthRouter } from './modules/health/health.routes.js';
+import { citiesRouter } from './modules/cities/cities.routes.js';
 
 export function createApp() {
     const app = express();
@@ -37,6 +38,8 @@ export function createApp() {
     });
 
     app.use('/api/health', healthRouter);
+
+    app.use('/api/cities', citiesRouter);
 
     app.use(notFoundHandler);
     app.use(errorHandler);
