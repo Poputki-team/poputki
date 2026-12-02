@@ -24,16 +24,6 @@ enum RideRequestStatus {
   COMPLETED
 }
 
-enum NotificationType {
-  RIDE_CANCELLED
-  REQUEST_CREATED
-  REQUEST_ACCEPTED
-  REQUEST_REJECTED
-  REQUEST_CANCELLED
-  RIDE_COMPLETED
-  REVIEW_RECEIVED
-}
-
 enum ReportStatus {
   OPEN
   REVIEWING
@@ -60,7 +50,6 @@ model User {
   rideRequests    RideRequest[]  @relation("RequestPassenger")
   reviewsWritten  Review[]       @relation("ReviewAuthor")
   reviewsReceived Review[]       @relation("ReviewTarget")
-  notifications   Notification[]
   reportsFiled    Report[]       @relation("ReportAuthor")
   reportsAgainst  Report[]       @relation("ReportTarget")
 }
@@ -178,7 +167,7 @@ model RideRequest {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  ride      Ride @relation(fields: [rideId], references: [id], onDelete: Restrict)
+  ride      Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
   passenger User @relation("RequestPassenger", fields: [passengerId], references: [id], onDelete: Restrict)
 
   @@index([rideId, status])
@@ -195,25 +184,12 @@ model Review {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  ride   Ride @relation(fields: [rideId], references: [id], onDelete: Restrict)
+  ride   Ride @relation(fields: [rideId], references: [id], onDelete: Cascade)
   author User @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   target User @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
 
   @@unique([rideId, authorId, targetUserId])
   @@index([targetUserId, createdAt])
-}
-
-model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  type      NotificationType
-  payload   Json             @default("{}")
-  readAt    DateTime?
-  createdAt DateTime         @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, readAt, createdAt])
 }
 
 model Report {
