@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
@@ -11,6 +12,11 @@ export function FeedPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const role = parseRole(searchParams.get('role'));
+  const [direction, setDirection] = useState({ from: 'Пермь', to: 'Юго-Камский' });
+
+  const swapDirection = () => {
+    setDirection((current) => ({ from: current.to, to: current.from }));
+  };
 
   const changeRole = (nextRole: RideRole) => {
     const params = new URLSearchParams(searchParams);
@@ -31,7 +37,7 @@ export function FeedPage() {
       controls={
         <>
           <Button onClick={() => navigate('/templates')}>Предложить поездку</Button>
-          <DirectionSwitch />
+          <DirectionSwitch from={direction.from} to={direction.to} onSwap={swapDirection} />
         </>
       }
     >
