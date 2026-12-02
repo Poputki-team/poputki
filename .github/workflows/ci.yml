@@ -33,10 +33,10 @@ jobs:
         run: npm run lint --if-present
 
       - name: Сборка (проверка типов и бандла)
-        run: npm run build --if-present
+        run: npm run build
 
       - name: Тесты (Vitest)
-        run: npm test -- --run --if-present
+        run: npm test --if-present
 
   # проверка бэка
   backend:
@@ -83,8 +83,12 @@ jobs:
 
       - name: Генерация Prisma Client и накат миграций
         run: |
-          npx prisma generate
-          npx prisma migrate deploy
+          if [ -f "prisma/schema.prisma" ]; then
+            npx prisma generate
+            npx prisma migrate deploy
+          else
+            echo "prisma/schema.prisma ещё не добавлена, пропускаем шаг"
+          fi
 
       - name: Линтер
         run: npm run lint --if-present
