@@ -2,10 +2,10 @@ import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import type { RideCardAction, RideCardData } from '../../components/RideCard/types';
 import { copyToClipboard } from '../../lib/clipboard';
-import { useRides } from '../../rides/RidesContext';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { deleteMyRide, fetchMyRides } from '../../api/myRides';
 import { buildRideClipboardText } from '../../rides/templateRides';
 import { useQuery } from '@tanstack/react-query';
-import { fetchMyRides } from '../../api/myRides';
 import styles from './MyRidesPage.module.css';
 
 export function MyRidesPage() {
@@ -14,11 +14,21 @@ export function MyRidesPage() {
     queryFn: fetchMyRides,
   });
 
+  const queryClient = useQueryClient();
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteMyRide,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-rides'] });
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+
   const rides = ridesQuery.data ?? [];
 
   const handleAction = async (action: RideCardAction, ride: RideCardData) => {
     if (action === 'delete') {
-      deleteFeedRide(ride.id);
+      await deleteMutation.mutateAsync(ride.id);
       return;
     }
     if (action === 'copy') {
@@ -43,7 +53,6 @@ export function MyRidesPage() {
                 ride={ride}
                 variant="my-rides"
                 onAction={handleAction}
-                onSave={updateFeedRide}
               />
             ))}
           </div>

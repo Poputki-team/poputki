@@ -1,7 +1,5 @@
 import { createContext, useContext } from 'react';
 import type { RideCardData } from '../components/RideCard/types';
-import type { RideRole } from '../lib/role';
-import type { RideDirection } from '../lib/route';
 
 /** Данные формы создания шаблона: дата всегда подставляется при показе. */
 export type TemplateDraft = {

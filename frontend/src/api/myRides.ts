@@ -60,3 +60,14 @@ export async function fetchMyRides(): Promise<RideCardData[]> {
   const data = (await response.json()) as { rides: ApiRide[] };
   return data.rides.map(toCard).filter((ride): ride is RideCardData => ride !== null);
 }
+
+export async function deleteMyRide(id: string): Promise<void> {
+  const response = await fetch(`/api/rides/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Не удалось удалить поездку: HTTP ${response.status}`);
+  }
+}
