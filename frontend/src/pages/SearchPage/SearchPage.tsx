@@ -1,12 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+
+import { fetchFeed } from '../../api/feed';
 import { Button } from '../../components/Button/Button';
 import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import { parseRole, type RideRole } from '../../lib/role';
-import { useQuery } from '@tanstack/react-query';
-import { fetchFeed } from '../../api/feed';
+import { parseDirection, type RideDirection } from '../../lib/route';
 import styles from './SearchPage.module.css';
 
 export function SearchPage() {
@@ -50,46 +52,6 @@ export function SearchPage() {
       controls={
         <div className={styles.controls}>
           <DirectionSwitch value={direction} onChange={changeDirection} />
-
-          <div className={styles.filters}>
-            <label className={styles.field}>
-              <span className={styles.label}>Откуда</span>
-              <select
-                className={styles.select}
-                value={from}
-                onChange={(event) => updateParams({ from: event.target.value })}
-              >
-                <option value="">Любая точка</option>
-                {fromPoints.map((point) => (
-                  <option key={point} value={point}>
-                    {point}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className={styles.field}>
-              <span className={styles.label}>Куда</span>
-              <select
-                className={styles.select}
-                value={to}
-                onChange={(event) => updateParams({ to: event.target.value })}
-              >
-                <option value="">Любая точка</option>
-                {toPoints.map((point) => (
-                  <option key={point} value={point}>
-                    {point}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {(from || to) && (
-            <Button variant="secondary" onClick={() => updateParams({ from: '', to: '' })}>
-              Сбросить фильтры
-            </Button>
-          )}
         </div>
       }
     >

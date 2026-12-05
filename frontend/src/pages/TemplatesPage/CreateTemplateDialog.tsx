@@ -147,17 +147,21 @@ export function CreateTemplateDialog({
 
             <label className={styles.field}>
               <span className={styles.label}>Автомобиль *</span>
+
               <select
                 className={styles.input}
                 required
                 value={carId}
                 onChange={(event) => setCarId(event.target.value)}
-                disabled={carsQuery.isLoading || !carsQuery.data?.length}
               >
-                <option value="">Выберите автомобиль</option>
-                {carsQuery.data?.map((car) => (
+                <option value="">
+                  {carsQuery.isLoading ? 'Загружаем автомобили…' : 'Выберите автомобиль'}
+                </option>
+
+                {(carsQuery.data ?? []).map((car) => (
                   <option key={car.id} value={car.id}>
                     {car.make} {car.model}, {car.color}
+                    {car.year ? `, ${car.year}` : ''}
                   </option>
                 ))}
               </select>
