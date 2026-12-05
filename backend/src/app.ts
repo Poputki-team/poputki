@@ -12,6 +12,7 @@ import { citiesRouter } from './modules/cities/cities.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { carsRouter } from './modules/cars/cars.routes.js';
+import { ridesRouter } from './modules/rides/rides.router.js';
 
 export function createApp() {
     const app = express();
@@ -61,6 +62,8 @@ export function createApp() {
     app.use('/api/users', usersRouter);
 
     app.use('/api/cars', carsRouter);
+
+    app.use('/api/rides', ridesRouter);
 
     app.use(notFoundHandler);
     app.use(errorHandler);

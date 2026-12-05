@@ -24,21 +24,18 @@ enum RideRequestStatus {
   COMPLETED
 }
 
-enum NotificationType {
-  RIDE_CANCELLED
-  REQUEST_CREATED
-  REQUEST_ACCEPTED
-  REQUEST_REJECTED
-  REQUEST_CANCELLED
-  RIDE_COMPLETED
-  REVIEW_RECEIVED
-}
-
 enum ReportStatus {
   OPEN
   REVIEWING
   RESOLVED
   DISMISSED
+}
+
+enum PassengerRequestStatus {
+  ACTIVE
+  CLOSED
+  CANCELLED
+  EXPIRED
 }
 
 model User {
@@ -53,16 +50,17 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sessions        Session[]
-  cars            Car[]
-  rides           Ride[]         @relation("RideDriver")
-  templates       RideTemplate[]
-  rideRequests    RideRequest[]  @relation("RequestPassenger")
-  reviewsWritten  Review[]       @relation("ReviewAuthor")
-  reviewsReceived Review[]       @relation("ReviewTarget")
-  notifications   Notification[]
-  reportsFiled    Report[]       @relation("ReportAuthor")
-  reportsAgainst  Report[]       @relation("ReportTarget")
+  sessions          Session[]
+  cars              Car[]
+  rides             Ride[]             @relation("RideDriver")
+  templates         RideTemplate[]
+  rideRequests      RideRequest[]      @relation("RequestPassenger")
+  passengerRequests PassengerRequest[] @relation("PassengerRequests")
+  reviewsWritten    Review[]           @relation("ReviewAuthor")
+  reviewsReceived   Review[]           @relation("ReviewTarget")
+  reportsFiled      Report[]           @relation("ReportAuthor")
+  reportsAgainst    Report[]           @relation("ReportTarget")
+  notifications     Notification[]
 }
 
 model Session {
@@ -79,7 +77,7 @@ model Session {
 }
 
 model City {
-  id           String  @id @default(cuid())
+  id           String  @id
   region       String
   municipality String?
   name         String
@@ -91,6 +89,9 @@ model City {
   ridesTo       Ride[]         @relation("RideTo")
   templatesFrom RideTemplate[] @relation("TemplateFrom")
   templatesTo   RideTemplate[] @relation("TemplateTo")
+
+  passengerRequestsFrom PassengerRequest[] @relation("PassengerRequestFrom")
+  passengerRequestsTo   PassengerRequest[] @relation("PassengerRequestTo")
 
   @@index([name])
   @@index([region, name])
@@ -204,12 +205,11 @@ model Review {
 }
 
 model Notification {
-  id        String           @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  type      NotificationType
-  payload   Json             @default("{}")
+  payload   Json      @default("{}")
   readAt    DateTime?
-  createdAt DateTime         @default(now())
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -233,4 +233,26 @@ model Report {
 
   @@index([status, createdAt])
   @@index([targetUserId, createdAt])
+}
+
+model PassengerRequest {
+  id            String                 @id @default(cuid())
+  passengerId   String
+  fromCityId    String
+  toCityId      String
+  departureFrom DateTime
+  departureTo   DateTime?
+  price         Decimal?               @db.Decimal(10, 2)
+  description   String?                @db.VarChar(500)
+  status        PassengerRequestStatus @default(ACTIVE)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  passenger User @relation("PassengerRequests", fields: [passengerId], references: [id], onDelete: Cascade)
+  fromCity  City @relation("PassengerRequestFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
+  toCity    City @relation("PassengerRequestTo", fields: [toCityId], references: [id], onDelete: Restrict)
+
+  @@index([status, departureFrom])
+  @@index([fromCityId, toCityId, departureFrom])
+  @@index([passengerId, createdAt])
 }
