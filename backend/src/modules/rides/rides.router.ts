@@ -123,6 +123,24 @@ ridesRouter.get('/', async (request, response, next) => {
     }
 });
 
+ridesRouter.get('/me', requireAuth, async (_request, response, next) => {
+    try {
+        const user = response.locals.user;
+
+        const rides = await prisma.ride.findMany({
+            where: { driverId: user.id },
+            include: rideInclude,
+            orderBy: { departureAt: 'asc' },
+        });
+
+        response.status(200).json({
+            rides: rides.map(serializeRide),
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
 ridesRouter.get('/:id', async (request, response, next) => {
     try {
         const rideId = getParam(request.params.id);

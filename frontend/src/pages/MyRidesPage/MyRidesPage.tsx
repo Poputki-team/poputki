@@ -4,12 +4,17 @@ import type { RideCardAction, RideCardData } from '../../components/RideCard/typ
 import { copyToClipboard } from '../../lib/clipboard';
 import { useRides } from '../../rides/RidesContext';
 import { buildRideClipboardText } from '../../rides/templateRides';
+import { useQuery } from '@tanstack/react-query';
+import { fetchMyRides } from '../../api/myRides';
 import styles from './MyRidesPage.module.css';
 
 export function MyRidesPage() {
-  const { feed, updateFeedRide, deleteFeedRide } = useRides();
-  // TODO(backend): показывать только поездки текущего автора, сейчас в демо автор один.
-  const rides = feed;
+  const ridesQuery = useQuery({
+    queryKey: ['my-rides'],
+    queryFn: fetchMyRides,
+  });
+
+  const rides = ridesQuery.data ?? [];
 
   const handleAction = async (action: RideCardAction, ride: RideCardData) => {
     if (action === 'delete') {
@@ -25,7 +30,12 @@ export function MyRidesPage() {
     <PageLayout>
       <section className={styles.content}>
         <h1>Мои поездки</h1>
-        {rides.length > 0 ? (
+
+        {ridesQuery.isLoading ? (
+          <p>Загружаем поездки…</p>
+        ) : ridesQuery.isError ? (
+          <p role="alert">Не удалось загрузить поездки.</p>
+        ) : rides.length > 0 ? (
           <div className={styles.cards}>
             {rides.map((ride) => (
               <RideCard
