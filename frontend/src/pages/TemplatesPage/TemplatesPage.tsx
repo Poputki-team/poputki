@@ -24,6 +24,7 @@ import { parseRole, type RideRole } from '../../lib/role';
 import { parseDirection, type RideDirection } from '../../lib/route';
 import { buildRideClipboardText, todayDate } from '../../rides/templateRides';
 import { CreateTemplateDialog } from './CreateTemplateDialog';
+import { CreatePassengerRequestDialog } from './CreatePassengerRequestDialog';
 import styles from './TemplatesPage.module.css';
 
 type TemplatesView = 'rides' | 'templates';
@@ -73,6 +74,7 @@ export function TemplatesPage() {
 
   const [view, setView] = useState<TemplatesView>('templates');
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const [isPassengerRequestOpen, setPassengerRequestOpen] = useState(false);
 
   const templatesQuery = useQuery({
     queryKey: ['ride-templates', 'me'],
@@ -265,9 +267,7 @@ export function TemplatesPage() {
               )}
 
               {role === 'passenger' && (
-                <Button onClick={() => navigate(`/search?role=${role}&direction=${direction}`)}>
-                  Создать объявление
-                </Button>
+                <Button onClick={() => setPassengerRequestOpen(true)}>Создать объявление</Button>
               )}
             </div>
           </div>
@@ -338,6 +338,17 @@ export function TemplatesPage() {
           initialDirection={direction}
           onCreate={handleCreate}
           onClose={() => setCreateOpen(false)}
+        />
+      )}
+
+      {isPassengerRequestOpen && role === 'passenger' && (
+        <CreatePassengerRequestDialog
+          initialDirection={direction}
+          onClose={() => setPassengerRequestOpen(false)}
+          onCreated={async () => {
+            setPassengerRequestOpen(false);
+            await queryClient.invalidateQueries({ queryKey: ['feed'] });
+          }}
         />
       )}
     </>
