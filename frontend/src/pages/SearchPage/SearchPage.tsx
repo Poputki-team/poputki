@@ -5,8 +5,8 @@ import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import { parseRole, type RideRole } from '../../lib/role';
-import { parseDirection, pointsForSide, type RideDirection } from '../../lib/route';
-import { useRides } from '../../rides/RidesContext';
+import { useQuery } from '@tanstack/react-query';
+import { fetchFeed } from '../../api/feed';
 import styles from './SearchPage.module.css';
 
 export function SearchPage() {
@@ -14,34 +14,25 @@ export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const role = parseRole(searchParams.get('role'));
   const direction = parseDirection(searchParams.get('direction'));
-  const from = searchParams.get('from') ?? '';
-  const to = searchParams.get('to') ?? '';
 
-  const { feed } = useRides();
-  const fromPoints = pointsForSide(direction, 'from');
-  const toPoints = pointsForSide(direction, 'to');
+  const ridesQuery = useQuery({
+    queryKey: ['feed', role, direction],
+    queryFn: () => fetchFeed(role, direction),
+  });
 
-  const updateParams = (patch: Record<string, string>) => {
+  const results = ridesQuery.data ?? [];
+
+  const changeRole = (nextRole: RideRole) => {
     const params = new URLSearchParams(searchParams);
-    Object.entries(patch).forEach(([key, value]) => {
-      if (value) params.set(key, value);
-      else params.delete(key);
-    });
+    params.set('role', nextRole);
     setSearchParams(params, { replace: true });
   };
 
-  const changeRole = (nextRole: RideRole) => updateParams({ role: nextRole });
-
-  const changeDirection = (nextDirection: RideDirection) =>
-    updateParams({ direction: nextDirection, from: '', to: '' });
-
-  const results = feed.filter(
-    (ride) =>
-      ride.role !== role &&
-      ride.direction === direction &&
-      (!from || ride.from === from) &&
-      (!to || ride.to === to)
-  );
+  const changeDirection = (nextDirection: RideDirection) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('direction', nextDirection);
+    setSearchParams(params, { replace: true });
+  };
 
   return (
     <PageLayout
@@ -105,9 +96,13 @@ export function SearchPage() {
       <section className={styles.content}>
         <h1>Поиск поездки</h1>
         <p className={styles.caption}>
-          {results.length > 0
-            ? `Найдено поездок: ${results.length}`
-            : 'По выбранным точкам поездок пока нет.'}
+          {ridesQuery.isLoading
+            ? 'Загружаем поездки…'
+            : ridesQuery.isError
+              ? 'Не удалось загрузить поездки. Попробуйте обновить страницу.'
+              : results.length > 0
+                ? `Найдено поездок: ${results.length}`
+                : 'По этому направлению поездок пока нет.'}
         </p>
 
         {results.length > 0 && (
