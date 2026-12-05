@@ -15,6 +15,16 @@ const templateInclude = {
     car: true,
     fromCity: true,
     toCity: true,
+    driver: {
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+            phone: true,
+            vkUrl: true,
+        },
+    },
 } satisfies Prisma.RideTemplateInclude;
 
 function getId(value: string | string[] | undefined): string | null {
@@ -141,6 +151,9 @@ rideTemplatesRouter.post('/', async (request, response, next) => {
                 seatsTotal: input.seatsTotal,
                 description: input.description ?? null,
                 amenities: input.amenities,
+                departureTime: input.departureTime,
+                fromPoint: input.fromPoint,
+                toPoint: input.toPoint,
             },
             include: templateInclude,
         });
@@ -249,6 +262,11 @@ rideTemplatesRouter.patch('/:id', async (request, response, next) => {
                 ...(input.isActive !== undefined
                     ? { isActive: input.isActive }
                     : {}),
+                ...(input.departureTime !== undefined
+                    ? { departureTime: input.departureTime }
+                    : {}),
+                ...(input.fromPoint !== undefined ? { fromPoint: input.fromPoint } : {}),
+                ...(input.toPoint !== undefined ? { toPoint: input.toPoint } : {}),
             },
             include: templateInclude,
         });
@@ -360,6 +378,8 @@ rideTemplatesRouter.post('/:id/publish', async (request, response, next) => {
                 templateId: template.id,
                 fromCityId: template.fromCityId,
                 toCityId: template.toCityId,
+                fromPoint: template.fromPoint,
+                toPoint: template.toPoint,
                 carId: template.carId,
                 departureAt: new Date(parsed.data.departureAt),
                 price: template.price,

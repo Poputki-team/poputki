@@ -5,15 +5,16 @@ import type { RideDirection } from '../lib/route';
 
 /** Данные формы создания шаблона: дата всегда подставляется при показе. */
 export type TemplateDraft = {
-  role: RideRole;
-  direction: RideDirection;
-  departureAt: string;
-  arrivalAt?: string | null;
-  from: string;
-  to: string;
-  price?: number | null;
-  seats?: number | null;
-  description?: string | null;
+  fromCityId: string;
+  toCityId: string;
+  carId: string;
+  departureTime: string;
+  fromPoint: string;
+  toPoint: string;
+  price: string;
+  seatsTotal: number;
+  description: string | null;
+  amenities: string[];
 };
 
 export type RidesValue = {

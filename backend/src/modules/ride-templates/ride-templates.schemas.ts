@@ -8,6 +8,9 @@ const templateFields = {
     seatsTotal: z.coerce.number().int().min(1).max(6),
     description: z.string().trim().max(500).nullable().optional(),
     amenities: z.array(z.string().trim().min(1)).default([]),
+    departureTime: z.string().regex(/^\d{2}:\d{2}$/),
+    fromPoint: z.string().trim().min(1).max(150),
+    toPoint: z.string().trim().min(1).max(150),
 };
 
 export const CreateRideTemplateSchema = z
@@ -31,6 +34,9 @@ export const UpdateRideTemplateSchema = z
         description: templateFields.description,
         amenities: templateFields.amenities.optional(),
         isActive: z.boolean().optional(),
+        departureTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        fromPoint: z.string().trim().min(1).max(150).optional(),
+        toPoint: z.string().trim().min(1).max(150).optional(),
     })
     .refine((value) => Object.keys(value).length > 0, {
         message: 'Укажите хотя бы одно поле для изменения',
