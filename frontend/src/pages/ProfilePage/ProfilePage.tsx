@@ -14,6 +14,8 @@ import {
 } from '../../lib/profile';
 import { buildRoleSearch, parseRole, type RideRole } from '../../lib/role';
 import styles from './ProfilePage.module.css';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createCar, deleteCar, fetchMyCars, type CarInput } from '../../api/cars';
 
 const FALLBACK_AVATAR = '/avatar.svg';
 
@@ -174,6 +176,135 @@ export function ProfilePage() {
           </>
         )}
       </section>
+      <CarsSection />
     </PageLayout>
+  );
+}
+
+function CarsSection() {
+  const queryClient = useQueryClient();
+
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const [color, setColor] = useState('');
+  const [year, setYear] = useState('');
+
+  const carsQuery = useQuery({
+    queryKey: ['cars', 'me'],
+    queryFn: fetchMyCars,
+    retry: false,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createCar,
+    onSuccess: async () => {
+      setMake('');
+      setModel('');
+      setColor('');
+      setYear('');
+      await queryClient.invalidateQueries({ queryKey: ['cars', 'me'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteCar,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['cars', 'me'] });
+    },
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const input: CarInput = {
+      make: make.trim(),
+      model: model.trim(),
+      color: color.trim(),
+      ...(year.trim() ? { year: Number(year) } : {}),
+    };
+
+    createMutation.mutate(input);
+  }
+
+  return (
+    <section>
+      <h2>Мои автомобили</h2>
+
+      {carsQuery.isLoading ? (
+        <p>Загружаем автомобили…</p>
+      ) : carsQuery.isError ? (
+        <p role="alert">
+          {carsQuery.error instanceof Error
+            ? carsQuery.error.message
+            : 'Не удалось загрузить автомобили.'}
+        </p>
+      ) : carsQuery.data.length > 0 ? (
+        <ul>
+          {carsQuery.data.map((car) => (
+            <li key={car.id}>
+              {car.make} {car.model}, {car.color}
+              {car.year ? `, ${car.year}` : ''}
+              <button
+                type="button"
+                onClick={() => deleteMutation.mutate(car.id)}
+                disabled={deleteMutation.isPending}
+              >
+                Удалить
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Автомобилей пока нет.</p>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <label>
+          Марка
+          <input required value={make} onChange={(event) => setMake(event.target.value)} />
+        </label>
+
+        <label>
+          Модель
+          <input required value={model} onChange={(event) => setModel(event.target.value)} />
+        </label>
+
+        <label>
+          Цвет
+          <input required value={color} onChange={(event) => setColor(event.target.value)} />
+        </label>
+
+        <label>
+          Год выпуска
+          <input
+            type="number"
+            min="1900"
+            max="2100"
+            value={year}
+            onChange={(event) => setYear(event.target.value)}
+          />
+        </label>
+
+        {createMutation.isError && (
+          <p role="alert">
+            {createMutation.error instanceof Error
+              ? createMutation.error.message
+              : 'Не удалось добавить автомобиль.'}
+          </p>
+        )}
+
+        {deleteMutation.isError && (
+          <p role="alert">
+            {deleteMutation.error instanceof Error
+              ? deleteMutation.error.message
+              : 'Не удалось удалить автомобиль.'}
+          </p>
+        )}
+
+        <button type="submit" disabled={createMutation.isPending}>
+          {createMutation.isPending ? 'Добавляем…' : 'Добавить автомобиль'}
+        </button>
+      </form>
+    </section>
   );
 }
