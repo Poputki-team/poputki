@@ -6,7 +6,6 @@ export type AuthValue = {
   isLoading: boolean;
   logout: () => Promise<void>;
   isLoggingOut: boolean;
-  signInLocally: () => void;
   updateProfile: (patch: ProfilePatch) => Promise<void>;
   isUpdatingProfile: boolean;
 };

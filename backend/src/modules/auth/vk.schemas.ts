@@ -16,9 +16,10 @@ export const VkTokenResponseSchema = z.object({
 export const VkUserInfoResponseSchema = z.object({
     user: z.object({
         user_id: z.union([z.string(), z.number()]),
-        first_name: z.string().min(1),
-        last_name: z.string().min(1),
-        avatar: z.string().url().optional(),
+        // У части реальных аккаунтов имя/фамилия или аватар могут быть пустыми.
+        first_name: z.string().optional().default(''),
+        last_name: z.string().optional().default(''),
+        avatar: z.string().optional(),
         phone: z.string().optional(),
     }),
 });

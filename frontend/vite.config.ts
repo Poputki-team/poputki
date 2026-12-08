@@ -9,7 +9,9 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        // 127.0.0.1 вместо localhost: на Windows localhost может резолвиться
+        // в ::1 и давать EACCES при проксировании.
+        target: 'http://127.0.0.1:3001',
         changeOrigin: true,
         secure: false,
       },

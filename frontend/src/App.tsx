@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import { PageLayout } from './components/PageLayout/PageLayout';
+import { SessionBar } from './components/SessionBar/SessionBar';
 import { FeedPage } from './pages/FeedPage/FeedPage';
 import { LoginPage } from './pages/LoginPage/LoginPage';
 import { MyRidesPage } from './pages/MyRidesPage/MyRidesPage';
@@ -41,6 +42,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function App() {
   return (
     <>
+      <SessionBar />
       <ScrollToTop />
       <Routes>
         <Route

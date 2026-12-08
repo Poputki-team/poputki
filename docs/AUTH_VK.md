@@ -1,7 +1,8 @@
 # Авторизация через VK ID
 
-Базовая авторизация: OAuth 2.1 + PKCE, серверный обмен кода на токены, JWT-сессия
-в httpOnly-cookie, профиль пользователя сохраняется в PostgreSQL.
+Базовая авторизация: OAuth 2.1 + PKCE, серверный обмен кода на токены, сессия
+в httpOnly-cookie (токен хранится в БД в виде SHA-256), профиль пользователя
+сохраняется в PostgreSQL.
 
 > Старый `oauth.vk.com` Authorization Code Flow отключён VK 25 июня 2024 года.
 > Используется актуальный VK ID: `https://id.vk.ru`.
@@ -39,11 +40,13 @@
 
 Безопасность:
 
-- PKCE обязателен (`S256`), `code_verifier` живёт только в httpOnly-cookie 10 минут;
+- PKCE обязателен (`S256`), `code_verifier` живёт только в httpOnly-cookie
+  (`VK_STATE_TTL_SECONDS`, по умолчанию 5 минут);
 - `state` сверяется constant-time сравнением;
 - access/refresh-токены VK **не сохраняются** в БД — только профиль;
-- сессия — подписанный JWT (`jose`, HS256) в httpOnly + SameSite=Lax cookie на 7 дней;
-- `helmet`, CORS только на `FRONTEND_URL`, rate-limit можно добавить позже.
+- сессия — случайный токен в httpOnly + SameSite=Lax cookie на
+  `SESSION_TTL_DAYS` (по умолчанию 30 дней), в БД хранится только его SHA-256;
+- `helmet`, CORS только на `CORS_ORIGIN`, rate-limit включён глобально.
 
 Модель в БД (`prisma/schema.prisma`):
 
@@ -170,13 +173,19 @@ VK вернёт код на `http://localhost/api/auth/vk/callback` — тоже
 | Переменная | Обяз. | Описание |
 |---|---|---|
 | `DATABASE_URL` | да | строка подключения PostgreSQL |
-| `JWT_SECRET` | да | минимум 32 символа, подпись сессионной cookie |
 | `VK_CLIENT_ID` | да | ID приложения VK ID |
 | `VK_REDIRECT_URI` | да | должен **побайтово** совпадать с доверенным redirect URL |
-| `FRONTEND_URL` | да | куда редиректить после входа; для VK-теста `http://localhost` |
-| `VK_SERVICE_TOKEN` | нет | только для конфиденциального приложения |
-| `COOKIE_SECURE` | нет | `true` на HTTPS-проде |
+| `FRONTEND_URL` | нет | куда редиректить после входа; по умолчанию `http://localhost:5173`, для VK-теста `http://localhost` |
+| `CORS_ORIGIN` | нет | разрешённый origin фронтенда; по умолчанию `http://localhost:5173` |
+| `SESSION_COOKIE_NAME` | нет | имя cookie сессии, по умолчанию `poputki_session` |
+| `SESSION_TTL_DAYS` | нет | срок жизни сессии в днях, по умолчанию 30 |
+| `VK_STATE_COOKIE_NAME` | нет | имя cookie для state/PKCE |
+| `VK_STATE_TTL_SECONDS` | нет | срок жизни state-cookie, по умолчанию 300 |
+| `VK_SERVICE_TOKEN` | нет | только для конфиденциального приложения; для публичного не задаётся |
 | `PORT` | нет | по умолчанию 3001 |
+
+> Cookie с флагом `Secure` выставляется автоматически при `NODE_ENV=production`.
+> `JWT_SECRET` и `COOKIE_SECURE` больше не используются — сессия хранится в БД.
 
 ## Частые ошибки
 

@@ -6,22 +6,32 @@ import { UpdateProfileSchema } from './users.schemas.js';
 
 export const usersRouter = Router();
 
-usersRouter.get('/me', requireAuth, (_request, response) => {
-    const user = response.locals.user;
+function publicUser(user: {
+    id: string;
+    vkId: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl: string | null;
+    phone: string | null;
+    vkUrl: string | null;
+    bank: string | null;
+    createdAt: Date;
+}) {
+    return {
+        id: user.id,
+        vkId: user.vkId,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        avatarUrl: user.avatarUrl,
+        phone: user.phone,
+        vkUrl: user.vkUrl,
+        bank: user.bank,
+        createdAt: user.createdAt.toISOString(),
+    };
+}
 
-    response.status(200).json({
-        user: {
-            id: user.id,
-            vkId: user.vkId,
-            firstName: user.firstName,
-            lastName: user.lastName,
-            avatarUrl: user.avatarUrl,
-            phone: user.phone,
-            vkUrl: user.vkUrl,
-            bank: user.bank,
-            createdAt: user.createdAt.toISOString(),
-        },
-    });
+usersRouter.get('/me', requireAuth, (_request, response) => {
+    response.status(200).json({ user: publicUser(response.locals.user) });
 });
 
 usersRouter.patch('/me', requireAuth, async (request, response, next) => {
@@ -62,10 +72,12 @@ usersRouter.patch('/me', requireAuth, async (request, response, next) => {
             }),
         };
 
-        await prisma.user.update({
+        const updatedUser = await prisma.user.update({
             where: { id: currentUser.id },
             data,
         });
+
+        response.status(200).json({ user: publicUser(updatedUser) });
     } catch (error) {
         next(error);
     }
