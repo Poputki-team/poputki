@@ -29,6 +29,7 @@ const envSchema = z.object({
 
     VK_CLIENT_ID: z.string().min(1),
     VK_REDIRECT_URI: z.string().url(),
+    VK_SERVICE_TOKEN: z.string().min(1),
 
     VK_STATE_COOKIE_NAME: z.string().default('poputki_vk_state'),
     VK_STATE_TTL_SECONDS: z.coerce.number().int().min(60).max(600).default(300),
