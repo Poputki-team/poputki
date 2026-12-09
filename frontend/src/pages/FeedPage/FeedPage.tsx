@@ -54,9 +54,6 @@ export function FeedPage() {
       controls={
         <div className={styles.controls}>
           <Button onClick={() => navigate('/templates')}>Предложить поездку</Button>
-          <Button variant="secondary" onClick={() => navigate('/search')}>
-            Найти поездку
-          </Button>
           <DirectionSwitch value={direction} onChange={changeDirection} />
         </div>
       }

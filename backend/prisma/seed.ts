@@ -14,13 +14,6 @@ type SeedUser = {
     phone: string;
     bank: string;
     vkUrl: string;
-    car: {
-        id: string;
-        make: string;
-        model: string;
-        color: string;
-        year: number;
-    };
     ride: {
         id: string;
         direction: 'to' | 'from';
@@ -47,13 +40,6 @@ const seedUsers: SeedUser[] = [
         phone: '+7 912 345-67-89',
         bank: 'Сбербанк',
         vkUrl: 'https://vk.com/id10001',
-        car: {
-            id: 'seed-car-alexey',
-            make: 'Lada',
-            model: 'Vesta',
-            color: 'Белый',
-            year: 2021,
-        },
         ride: {
             id: 'seed-ride-alexey',
             direction: 'to',
@@ -78,13 +64,6 @@ const seedUsers: SeedUser[] = [
         phone: '+7 902 111-22-33',
         bank: 'Т-Банк',
         vkUrl: 'https://vk.com/id10002',
-        car: {
-            id: 'seed-car-maria',
-            make: 'Kia',
-            model: 'Rio',
-            color: 'Красный',
-            year: 2019,
-        },
         ride: {
             id: 'seed-ride-maria',
             direction: 'from',
@@ -109,13 +88,6 @@ const seedUsers: SeedUser[] = [
         phone: '+7 950 777-88-99',
         bank: 'Альфа-Банк',
         vkUrl: 'https://vk.com/id10003',
-        car: {
-            id: 'seed-car-dmitry',
-            make: 'Renault',
-            model: 'Logan',
-            color: 'Серый',
-            year: 2017,
-        },
         ride: {
             id: 'seed-ride-dmitry',
             direction: 'to',
@@ -173,25 +145,6 @@ async function main() {
             },
         });
 
-        await prisma.car.upsert({
-            where: { id: seed.car.id },
-            create: {
-                id: seed.car.id,
-                ownerId: seed.id,
-                make: seed.car.make,
-                model: seed.car.model,
-                color: seed.car.color,
-                year: seed.car.year,
-            },
-            update: {
-                ownerId: seed.id,
-                make: seed.car.make,
-                model: seed.car.model,
-                color: seed.car.color,
-                year: seed.car.year,
-            },
-        });
-
         const departureAt = rideDepartureAt(seed.ride.daysFromNow, seed.ride.hour, seed.ride.minute);
         const fromCityId = seed.ride.direction === 'to' ? fromCity.id : toCity.id;
         const toCityId = seed.ride.direction === 'to' ? toCity.id : fromCity.id;
@@ -203,7 +156,6 @@ async function main() {
                 driverId: seed.id,
                 fromCityId,
                 toCityId,
-                carId: seed.car.id,
                 departureAt,
                 price: seed.ride.price,
                 seatsTotal: seed.ride.seatsTotal,
@@ -218,7 +170,6 @@ async function main() {
                 driverId: seed.id,
                 fromCityId,
                 toCityId,
-                carId: seed.car.id,
                 departureAt,
                 price: seed.ride.price,
                 seatsTotal: seed.ride.seatsTotal,

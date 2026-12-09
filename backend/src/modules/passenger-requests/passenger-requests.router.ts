@@ -135,6 +135,28 @@ passengerRequestsRouter.get('/', async (request, response, next) => {
 });
 
 passengerRequestsRouter.get(
+    '/me',
+    requireAuth,
+    async (_request, response, next) => {
+        try {
+            const user = response.locals.user;
+
+            const requests = await prisma.passengerRequest.findMany({
+                where: { passengerId: user.id },
+                include: requestInclude,
+                orderBy: { departureFrom: 'desc' },
+            });
+
+            response.status(200).json({
+                requests: requests.map(serializeRequest),
+            });
+        } catch (error) {
+            next(error);
+        }
+    },
+);
+
+passengerRequestsRouter.get(
     '/:id',
     async (request, response, next) => {
         try {

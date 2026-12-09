@@ -11,6 +11,8 @@ export type RideAuthor = {
 
 export type RideCardData = {
   id: string;
+  /** Шаблон, по которому опубликована поездка (если есть). */
+  templateId?: string | null;
   author: RideAuthor;
   role: RideRole;
   /** Направление маршрута: Юго-Камский → Пермь или обратно. */

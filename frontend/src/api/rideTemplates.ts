@@ -2,7 +2,6 @@ export type RideTemplate = {
   id: string;
   fromCityId: string;
   toCityId: string;
-  carId: string;
   departureTime: string;
   fromPoint: string;
   toPoint: string;
@@ -11,13 +10,6 @@ export type RideTemplate = {
   description: string | null;
   amenities: string[];
   isActive: boolean;
-  car: {
-    id: string;
-    make: string;
-    model: string;
-    color: string;
-    year: number | null;
-  };
   fromCity: { id: string; name: string };
   toCity: { id: string; name: string };
   driver: {
@@ -33,7 +25,6 @@ export type RideTemplate = {
 export type RideTemplateInput = {
   fromCityId: string;
   toCityId: string;
-  carId: string;
   departureTime: string;
   fromPoint: string;
   toPoint: string;

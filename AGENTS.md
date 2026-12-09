@@ -34,7 +34,7 @@ poputki/
 │   └── commands/           # review.md, test.md
 ├── backend/
 │   ├── prisma/             # Prisma схема и миграции
-│   │   └── schema.prisma   # User, Session, City, Car, RideTemplate, Ride, RideRequest, Review, Notification, Report
+│   │   └── schema.prisma   # User, Session, City, RideTemplate, Ride, RideRequest, Review, Notification, Report
 │   ├── src/
 │   │   ├── common/
 │   │   │   ├── errors/     # AppError.ts, ErrorHandler.ts
@@ -44,7 +44,6 @@ poputki/
 │   │   │   └── prisma/     # prisma.ts (PrismaClient)
 │   │   ├── modules/
 │   │   │   ├── auth/       # vk.routes.ts, vk.schemas.ts, vk.service.ts, session.service.ts
-│   │   │   ├── cars/       # cars.routes.ts, cars.schemas.ts
 │   │   │   ├── cities/     # cities.routes.ts
 │   │   │   ├── health/     # health.routes.ts
 │   │   │   └── users/      # users.routes.ts, users.schemas.ts
