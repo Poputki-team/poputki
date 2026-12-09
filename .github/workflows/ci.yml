@@ -71,6 +71,9 @@ jobs:
       - name: Линтер
         run: npm run lint --if-present
 
+      - name: Линтер CSS
+        run: npm run lint:css --if-present
+
       - name: Сборка (проверка типов и бандла)
         run: npm run build
 

@@ -99,7 +99,7 @@ describe('RideCard', () => {
     render(<RideCard ride={RIDE} variant="templates" />);
 
     await user.click(screen.getByRole('button', { name: 'Редактировать' }));
-    await user.click(screen.getByRole('button', { name: 'Поменять направление поездки' }));
+    await user.click(screen.getByRole('button', { name: 'Поменять направление: Юго-Камский — Пермь' }));
 
     expect(screen.getByLabelText('Откуда *')).toHaveProperty('value', 'ост Верхние муллы');
     expect(screen.getByLabelText('Куда *')).toHaveProperty('value', 'ул. Белинского');

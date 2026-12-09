@@ -3,28 +3,35 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RidesProvider } from '../../rides/RidesProvider';
 import { FeedPage } from './FeedPage';
+import { waitFor } from '@testing-library/react';
 
 afterEach(cleanup);
 
 function renderFeed(role: 'passenger' | 'driver') {
+  const queryClient = new QueryClient();
   return render(
     <MemoryRouter initialEntries={[`/?role=${role}`]}>
-      <RidesProvider>
-        <Routes>
-          <Route path="/" element={<FeedPage />} />
-        </Routes>
-      </RidesProvider>
+      <QueryClientProvider client={queryClient}>
+        <RidesProvider>
+          <Routes>
+            <Route path="/" element={<FeedPage />} />
+          </Routes>
+        </RidesProvider>
+      </QueryClientProvider>
     </MemoryRouter>
   );
 }
 
 describe('FeedPage', () => {
-  it('попутчику показывает водителей выбранного направления', () => {
+  it('попутчику показывает водителей выбранного направления', async () => {
     renderFeed('passenger');
 
-    expect(screen.getByText('с: ул. Спортивная')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByText('с: ул. Спортивная')).toBeTruthy();
+    });
     expect(screen.queryByText('с: ост Верхние муллы')).toBeNull();
     expect(screen.getAllByLabelText('Водитель').length).toBeGreaterThan(0);
   });
@@ -33,7 +40,7 @@ describe('FeedPage', () => {
     const user = userEvent.setup();
     renderFeed('passenger');
 
-    await user.click(screen.getByRole('button', { name: 'Поменять направление поездки' }));
+    await user.click(screen.getByRole('button', { name: 'Поменять направление: Юго-Камский — Пермь' }));
 
     expect(screen.getByText('с: ост Верхние муллы')).toBeTruthy();
     expect(screen.queryByText('с: ул. Спортивная')).toBeNull();
@@ -49,7 +56,7 @@ describe('FeedPage', () => {
     expect(screen.queryByText('с: ул. Спортивная')).toBeNull();
     expect(screen.queryByLabelText('Водитель')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Поменять направление поездки' }));
+    await user.click(screen.getByRole('button', { name: 'Поменять направление: Юго-Камский — Пермь' }));
 
     expect(screen.getByText('с: ост Хмели')).toBeTruthy();
     expect(screen.queryByText('с: школа')).toBeNull();
