@@ -40,6 +40,9 @@ export function SearchPage() {
     <PageLayout
       top={
         <>
+          <Button variant="secondary" onClick={() => navigate('/')}>
+            На главную
+          </Button>
           <Button
             variant="secondary"
             onClick={() => navigate(`/templates?role=${role}&direction=${direction}`)}

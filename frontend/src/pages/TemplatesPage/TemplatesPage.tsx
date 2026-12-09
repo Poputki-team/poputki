@@ -219,7 +219,14 @@ export function TemplatesPage() {
   return (
     <>
       <PageLayout
-        top={<RoleSwitch value={role} onChange={changeRole} />}
+        top={
+          <>
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              На главную
+            </Button>
+            <RoleSwitch value={role} onChange={changeRole} />
+          </>
+        }
         controls={
           <div className={styles.controls}>
             <div className={styles.viewSwitch} role="group" aria-label="Мои поездки или шаблоны">

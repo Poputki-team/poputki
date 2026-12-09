@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/Button/Button';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
-import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
-import { formatPhone, fullName, isValidPhone, type Profile } from '../../lib/profile';
-import { buildRoleSearch, parseRole, type RideRole } from '../../lib/role';
 import styles from './ProfilePage.module.css';
+import { formatPhone, fullName, isValidPhone, type Profile } from '../../lib/profile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createCar, deleteCar, fetchMyCars, type CarInput } from '../../api/cars';
 
@@ -15,10 +13,7 @@ const FALLBACK_AVATAR = '/avatar.svg';
 export function ProfilePage() {
   const { user, updateProfile, isUpdatingProfile } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const role = parseRole(searchParams.get('role'));
 
-  // Профиль берём из авторизованного пользователя, а не из демо-значений.
   const profile: Profile = {
     firstName: user?.firstName ?? '',
     lastName: user?.lastName ?? '',
@@ -32,10 +27,6 @@ export function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
 
   const avatarUrl = user?.avatarUrl || FALLBACK_AVATAR;
-
-  const changeRole = (nextRole: RideRole) => {
-    navigate(`/${buildRoleSearch(nextRole)}`);
-  };
 
   const startEditing = () => {
     setDraft(profile);
@@ -75,7 +66,7 @@ export function ProfilePage() {
   };
 
   return (
-    <PageLayout top={<RoleSwitch value={role} onChange={changeRole} />}>
+    <PageLayout top={<Button variant="secondary" onClick={() => navigate('/')}>На главную</Button>}>
       <section className={styles.card}>
         <header className={styles.header}>
           <img
@@ -235,7 +226,7 @@ function CarsSection() {
   }
 
   return (
-    <section>
+    <section className={styles.carsSection}>
       <h2>Мои автомобили</h2>
 
       {carsQuery.isLoading ? (
@@ -247,18 +238,20 @@ function CarsSection() {
             : 'Не удалось загрузить автомобили.'}
         </p>
       ) : carsQuery?.data.length > 0 ? (
-        <ul>
+        <ul className={styles.carsList}>
           {carsQuery?.data.map((car) => (
-            <li key={car.id}>
-              {car.make} {car.model}, {car.color}
-              {car.year ? `, ${car.year}` : ''}
-              <button
-                type="button"
+            <li key={car.id} className={styles.carItem}>
+              <span>
+                {car.make} {car.model}, {car.color}
+                {car.year ? `, ${car.year}` : ''}
+              </span>
+              <Button
+                variant="secondary"
                 onClick={() => deleteMutation.mutate(car.id)}
                 disabled={deleteMutation.isPending}
               >
                 Удалить
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -266,35 +259,63 @@ function CarsSection() {
         <p>Автомобилей пока нет.</p>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <label>
-          Марка
-          <input required value={make} onChange={(event) => setMake(event.target.value)} />
-        </label>
-
-        <label>
-          Модель
-          <input required value={model} onChange={(event) => setModel(event.target.value)} />
-        </label>
-
-        <label>
-          Цвет
-          <input required value={color} onChange={(event) => setColor(event.target.value)} />
-        </label>
-
-        <label>
-          Год выпуска
+      <form className={styles.form} onSubmit={handleSubmit}>
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="car-make">
+            Марка
+          </label>
           <input
+            id="car-make"
+            className={styles.input}
+            required
+            value={make}
+            onChange={(event) => setMake(event.target.value)}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="car-model">
+            Модель
+          </label>
+          <input
+            id="car-model"
+            className={styles.input}
+            required
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="car-color">
+            Цвет
+          </label>
+          <input
+            id="car-color"
+            className={styles.input}
+            required
+            value={color}
+            onChange={(event) => setColor(event.target.value)}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="car-year">
+            Год выпуска
+          </label>
+          <input
+            id="car-year"
+            className={styles.input}
             type="number"
             min="1900"
             max="2100"
             value={year}
             onChange={(event) => setYear(event.target.value)}
           />
-        </label>
+        </div>
 
         {createMutation.isError && (
-          <p role="alert">
+          <p className={styles.error} role="alert">
             {createMutation.error instanceof Error
               ? createMutation.error.message
               : 'Не удалось добавить автомобиль.'}
@@ -302,16 +323,19 @@ function CarsSection() {
         )}
 
         {deleteMutation.isError && (
-          <p role="alert">
+          <p className={styles.error} role="alert">
             {deleteMutation.error instanceof Error
               ? deleteMutation.error.message
               : 'Не удалось удалить автомобиль.'}
           </p>
         )}
 
-        <button type="submit" disabled={createMutation.isPending}>
+        <Button
+          type="submit"
+          disabled={createMutation.isPending}
+        >
           {createMutation.isPending ? 'Добавляем…' : 'Добавить автомобиль'}
-        </button>
+        </Button>
       </form>
     </section>
   );

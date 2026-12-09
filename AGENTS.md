@@ -28,35 +28,50 @@ The project uses a monorepo:
 ```text
 poputki/
 ├── .devcontainer/          # Dev Container конфигурация (отдельный docker-compose.yml)
+├── .github/workflows/      # CI pipeline (ci.yml)
 ├── .opencode/              # OpenCode агенты и команды
 │   ├── agents/             # reviewer.md, tester.md
 │   └── commands/           # review.md, test.md
 ├── backend/
-│   ├── prisma/             # Prisma схема (User) и миграции
-│   ├── scripts/            # Вспомогательные скрипты (demo-auth.ts)
+│   ├── prisma/             # Prisma схема и миграции
+│   │   └── schema.prisma   # User, Session, City, Car, RideTemplate, Ride, RideRequest, Review, Notification, Report
 │   ├── src/
-│   │   ├── auth/           # VK OAuth, PKCE, сессии (vk.ts, pkce.ts, session.ts)
-│   │   ├── routes/         # Express роуты (auth.ts)
-│   │   ├── app.ts          # Express app setup
-│   │   ├── db.ts           # Prisma client
-│   │   ├── env.ts          # Валидация env (Zod)
+│   │   ├── common/
+│   │   │   ├── errors/     # AppError.ts, ErrorHandler.ts
+│   │   │   └── middleware/ # notFound.ts, require-auth.ts
+│   │   ├── config/         # env.ts (Zod validation)
+│   │   ├── infrastructure/
+│   │   │   └── prisma/     # prisma.ts (PrismaClient)
+│   │   ├── modules/
+│   │   │   ├── auth/       # vk.routes.ts, vk.schemas.ts, vk.service.ts, session.service.ts
+│   │   │   ├── cars/       # cars.routes.ts, cars.schemas.ts
+│   │   │   ├── cities/     # cities.routes.ts
+│   │   │   ├── health/     # health.routes.ts
+│   │   │   └── users/      # users.routes.ts, users.schemas.ts
+│   │   ├── app.ts          # Express app factory
 │   │   └── server.ts       # Entry point
-│   ├── tests/              # Backend тесты (auth.test.ts)
+│   ├── eslint.config.js    # ESLint flat config
+│   ├── .env.example        # Пример переменных окружения
 │   └── package.json
 ├── docs/
-│   └── AUTH_VK.md          # Документация VK ID auth
+│   ├── AUTH_VK.md          # Документация VK ID auth
+│   └── TEAM_PLAN.md        # План командной разработки
 ├── frontend/
 │   ├── public/
 │   ├── src/
-│   │   ├── api/            # API клиенты (rides.ts, types.ts)
+│   │   ├── api/            # types.ts (API типы)
 │   │   ├── assets/         # Статические ассеты
-│   │   ├── auth/           # Auth context/provider
-│   │   ├── components/     # UI компоненты (Avatar, Header, RideCard, SearchForm...)
-│   │   ├── lib/            # Утилиты (cities.ts, format.ts, profile.ts)
-│   │   ├── pages/          # Страницы (Home, Search, CreateRide, Ride, Driver, Profile, Login)
-│   │   └── styles/         # Глобальные CSS (base.css, components.css, pages.css)
+│   │   ├── auth/           # AuthContext.ts, AuthProvider.tsx, localAuth.ts
+│   │   ├── components/     # Button, DirectionSwitch, LinkButton, PageLayout, RideCard, RoleSwitch
+│   │   ├── lib/            # profile.ts, role.ts, route.ts
+│   │   ├── pages/          # FeedPage, LoginPage, MyRidesPage, ProfilePage, TemplatesPage
+│   │   └── styles/         # base.css, tokens.css
+│   ├── package.json
+│   └── vite.config.ts
+├── shared/
+│   ├── src/
+│   │   └── contracts/      # api.ts (Zod-схемы: ApiErrorSchema, HealthResponseSchema)
 │   └── package.json
-├── shared/                 # Запланировано: общие типы и Zod-схемы
 ├── docker-compose.yml      # PostgreSQL для локальной разработки на хосте (порт 5433)
 ├── opencode.json           # OpenCode конфигурация
 └── AGENTS.md
