@@ -2,7 +2,7 @@ import type { RideAuthor, RideCardData } from '../components/RideCard/types';
 
 /**
  * ДЕМО-ДАННЫЕ для визуальной проверки карточек.
- * Автор — реальные данные профиля из src/auth/localAuth.ts.
+ * Автор — демонстрационный профиль.
  * Маршруты, цены и описания помечены как демонстрационные.
  */
 const DEMO_AUTHOR: RideAuthor = {

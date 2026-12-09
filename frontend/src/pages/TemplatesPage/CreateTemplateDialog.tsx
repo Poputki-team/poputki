@@ -1,38 +1,72 @@
 import { useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+
+import { fetchMyCars } from '../../api/cars';
+import type { RideTemplateInput } from '../../api/rideTemplates';
 import { Button } from '../../components/Button/Button';
 import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
 import { defaultPoints, pointsForSide, type RideDirection } from '../../lib/route';
-import type { RideRole } from '../../lib/role';
-import type { TemplateDraft } from '../../rides/RidesContext';
-import { todayDate } from '../../rides/templateRides';
+
 import styles from './CreateTemplateDialog.module.css';
 
 const FROM_POINTS_ID = 'create-template-from-points';
 const TO_POINTS_ID = 'create-template-to-points';
 
+type CityOption = {
+  id: string;
+  name: string;
+};
+
 type CreateTemplateDialogProps = {
-  role: RideRole;
   initialDirection: RideDirection;
-  onCreate: (draft: TemplateDraft) => void;
+  onCreate: (draft: RideTemplateInput) => void;
   onClose: () => void;
 };
 
+async function findCity(query: string): Promise<CityOption> {
+  const params = new URLSearchParams({ q: query, limit: '20' });
+  const response = await fetch(`/api/cities?${params}`, {
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Не удалось найти населённый пункт: HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as { cities: CityOption[] };
+  const expected = query.trim().toLocaleLowerCase('ru-RU');
+
+  const city = data.cities.find((item) => item.name.trim().toLocaleLowerCase('ru-RU') === expected);
+
+  if (!city) {
+    throw new Error(`В справочнике не найден населённый пункт «${query}»`);
+  }
+
+  return city;
+}
+
 export function CreateTemplateDialog({
-  role,
   initialDirection,
   onCreate,
   onClose,
 }: CreateTemplateDialogProps) {
-  const isDriver = role === 'driver';
   const [direction, setDirection] = useState<RideDirection>(initialDirection);
   const initialPoints = defaultPoints(initialDirection);
+
   const [departureTime, setDepartureTime] = useState('08:00');
-  const [arrivalTime, setArrivalTime] = useState('');
   const [from, setFrom] = useState(initialPoints.from);
   const [to, setTo] = useState(initialPoints.to);
+  const [carId, setCarId] = useState('');
   const [price, setPrice] = useState('');
-  const [seats, setSeats] = useState(isDriver ? '3' : '');
+  const [seats, setSeats] = useState('3');
   const [description, setDescription] = useState('');
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const carsQuery = useQuery({
+    queryKey: ['cars', 'me'],
+    queryFn: fetchMyCars,
+    retry: false,
+  });
 
   const fromPoints = pointsForSide(direction, 'from');
   const toPoints = pointsForSide(direction, 'to');
@@ -44,22 +78,38 @@ export function CreateTemplateDialog({
     setTo(nextPoints.to);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const date = todayDate();
+    setSubmitError(null);
 
-    onCreate({
-      role,
-      direction,
-      departureAt: `${date}T${departureTime}:00`,
-      arrivalAt: arrivalTime ? `${date}T${arrivalTime}:00` : null,
-      from: from.trim(),
-      to: to.trim(),
-      price: price === '' ? null : Number(price),
-      seats: isDriver && seats !== '' ? Number(seats) : null,
-      description: description.trim() || null,
-    });
-    onClose();
+    if (!carId) {
+      setSubmitError('Выберите автомобиль.');
+      return;
+    }
+
+    try {
+      const [yugoCity, permCity] = await Promise.all([findCity('Юго-Камский'), findCity('Пермь')]);
+
+      const fromCity = direction === 'yugo-perm' ? yugoCity : permCity;
+      const toCity = direction === 'yugo-perm' ? permCity : yugoCity;
+
+      onCreate({
+        fromCityId: fromCity.id,
+        toCityId: toCity.id,
+        carId,
+        departureTime,
+        fromPoint: from.trim(),
+        toPoint: to.trim(),
+        price: price.trim() || '0',
+        seatsTotal: Number(seats),
+        description: description.trim() || null,
+        amenities: [],
+      });
+
+      onClose();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Не удалось создать шаблон.');
+    }
   };
 
   return (
@@ -72,64 +122,50 @@ export function CreateTemplateDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <h2 className={styles.title} id="create-template-title">
-          Новый шаблон
+          Новый шаблон поездки
         </h2>
-        <p className={styles.hint}>Дата поездки подставится сегодняшняя.</p>
+        <p className={styles.hint}>
+          Укажите маршрут, автомобиль и время. Дату выберете при публикации.
+        </p>
 
-        <form className={styles.form} onSubmit={handleSubmit}>
+        <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
           <div className={styles.fieldWide}>
             <DirectionSwitch value={direction} onChange={changeDirection} />
           </div>
 
           <div className={styles.grid}>
-            {isDriver ? (
-              <>
-                <label className={styles.field}>
-                  <span className={styles.label}>Время отправления *</span>
-                  <input
-                    className={styles.input}
-                    type="time"
-                    required
-                    value={departureTime}
-                    onChange={(event) => setDepartureTime(event.target.value)}
-                  />
-                </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Время отправления *</span>
+              <input
+                className={styles.input}
+                type="time"
+                required
+                value={departureTime}
+                onChange={(event) => setDepartureTime(event.target.value)}
+              />
+            </label>
 
-                <label className={styles.field}>
-                  <span className={styles.label}>Время прибытия</span>
-                  <input
-                    className={styles.input}
-                    type="time"
-                    value={arrivalTime}
-                    onChange={(event) => setArrivalTime(event.target.value)}
-                  />
-                </label>
-              </>
-            ) : (
-              <>
-                <label className={styles.field}>
-                  <span className={styles.label}>Время отправления с *</span>
-                  <input
-                    className={styles.input}
-                    type="time"
-                    required
-                    value={departureTime}
-                    onChange={(event) => setDepartureTime(event.target.value)}
-                  />
-                </label>
+            <label className={styles.field}>
+              <span className={styles.label}>Автомобиль *</span>
 
-                <label className={styles.field}>
-                  <span className={styles.label}>Время отправления до *</span>
-                  <input
-                    className={styles.input}
-                    type="time"
-                    required
-                    value={arrivalTime}
-                    onChange={(event) => setArrivalTime(event.target.value)}
-                  />
-                </label>
-              </>
-            )}
+              <select
+                className={styles.input}
+                required
+                value={carId}
+                onChange={(event) => setCarId(event.target.value)}
+              >
+                <option value="">
+                  {carsQuery.isLoading ? 'Загружаем автомобили…' : 'Выберите автомобиль'}
+                </option>
+
+                {(carsQuery.data ?? []).map((car) => (
+                  <option key={car.id} value={car.id}>
+                    {car.make} {car.model}, {car.color}
+                    {car.year ? `, ${car.year}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <label className={styles.field}>
               <span className={styles.label}>Откуда *</span>
@@ -161,28 +197,31 @@ export function CreateTemplateDialog({
                 className={styles.input}
                 type="number"
                 min="0"
+                max="20000"
+                step="0.01"
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
               />
             </label>
 
-            {isDriver && (
-              <label className={styles.field}>
-                <span className={styles.label}>Мест</span>
-                <input
-                  className={styles.input}
-                  type="number"
-                  min="0"
-                  value={seats}
-                  onChange={(event) => setSeats(event.target.value)}
-                />
-              </label>
-            )}
+            <label className={styles.field}>
+              <span className={styles.label}>Мест *</span>
+              <input
+                className={styles.input}
+                type="number"
+                min="1"
+                max="6"
+                required
+                value={seats}
+                onChange={(event) => setSeats(event.target.value)}
+              />
+            </label>
 
             <label className={`${styles.field} ${styles.fieldWide}`}>
               <span className={styles.label}>Описание</span>
               <textarea
                 className={`${styles.input} ${styles.textarea}`}
+                maxLength={500}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />
@@ -194,16 +233,38 @@ export function CreateTemplateDialog({
               <option key={point} value={point} />
             ))}
           </datalist>
+
           <datalist id={TO_POINTS_ID}>
             {toPoints.map((point) => (
               <option key={point} value={point} />
             ))}
           </datalist>
 
+          {carsQuery.isLoading && <p>Загружаем автомобили…</p>}
+
+          {carsQuery.isError && (
+            <p role="alert">
+              {carsQuery.error instanceof Error
+                ? carsQuery.error.message
+                : 'Не удалось загрузить автомобили.'}
+            </p>
+          )}
+
+          {carsQuery.data?.length === 0 && (
+            <p role="alert">Сначала добавьте автомобиль в профиле.</p>
+          )}
+
+          {submitError && <p role="alert">{submitError}</p>}
+
           <div className={styles.actions}>
-            <Button className={styles.actionButton} type="submit">
+            <Button
+              className={styles.actionButton}
+              type="submit"
+              disabled={carsQuery.isLoading || !carsQuery.data?.length}
+            >
               Создать
             </Button>
+
             <Button
               className={styles.actionButton}
               variant="secondary"

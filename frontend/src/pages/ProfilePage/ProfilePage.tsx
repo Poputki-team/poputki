@@ -4,26 +4,29 @@ import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/Button/Button';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
-import {
-  formatPhone,
-  fullName,
-  isValidPhone,
-  loadProfile,
-  saveProfile,
-  type Profile,
-} from '../../lib/profile';
+import { formatPhone, fullName, isValidPhone, type Profile } from '../../lib/profile';
 import { buildRoleSearch, parseRole, type RideRole } from '../../lib/role';
 import styles from './ProfilePage.module.css';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { createCar, deleteCar, fetchMyCars, type CarInput } from '../../api/cars';
 
 const FALLBACK_AVATAR = '/avatar.svg';
 
 export function ProfilePage() {
-  const { user } = useAuth();
+  const { user, updateProfile, isUpdatingProfile } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const role = parseRole(searchParams.get('role'));
 
-  const [profile, setProfile] = useState<Profile>(loadProfile);
+  // Профиль берём из авторизованного пользователя, а не из демо-значений.
+  const profile: Profile = {
+    firstName: user?.firstName ?? '',
+    lastName: user?.lastName ?? '',
+    vkUrl: user?.vkUrl ?? '',
+    phone: user?.phone ?? '',
+    about: user?.bank ?? '',
+  };
+
   const [draft, setDraft] = useState<Profile>(profile);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export function ProfilePage() {
     setIsEditing(false);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const phone = draft.phone.trim();
@@ -55,17 +58,20 @@ export function ProfilePage() {
       return;
     }
 
-    const nextProfile: Profile = {
-      ...profile,
-      phone,
-      about: draft.about.trim(),
-    };
-
-    saveProfile(nextProfile);
-    setProfile(nextProfile);
-    setDraft(nextProfile);
-    setError(null);
-    setIsEditing(false);
+    try {
+      await updateProfile({
+        phone,
+        bank: draft.about.trim() || null,
+      });
+      setError(null);
+      setIsEditing(false);
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : 'Не удалось сохранить профиль'
+      );
+    }
   };
 
   return (
@@ -80,7 +86,7 @@ export function ProfilePage() {
             alt={`Аватар ${fullName(profile)}`}
           />
           <div className={styles.identity}>
-            <h1 className={styles.name}>{fullName(profile)}</h1>
+            <h1 className={styles.name}>{fullName(profile) || 'Профиль'}</h1>
             <p className={styles.caption}>Профиль</p>
           </div>
         </header>
@@ -148,7 +154,9 @@ export function ProfilePage() {
             )}
 
             <div className={styles.actions}>
-              <Button type="submit">Сохранить</Button>
+              <Button type="submit" disabled={isUpdatingProfile}>
+                {isUpdatingProfile ? 'Сохраняем…' : 'Сохранить'}
+              </Button>
               <Button variant="secondary" onClick={cancelEditing}>
                 Отмена
               </Button>
@@ -157,7 +165,9 @@ export function ProfilePage() {
         ) : (
           <>
             <div className={styles.contacts}>
-              <p className={styles.phone}>{formatPhone(profile.phone)}</p>
+              <p className={styles.phone}>
+                {profile.phone ? formatPhone(profile.phone) : 'Телефон не указан'}
+              </p>
             </div>
 
             <section className={styles.about}>
@@ -174,6 +184,135 @@ export function ProfilePage() {
           </>
         )}
       </section>
+      <CarsSection />
     </PageLayout>
+  );
+}
+
+function CarsSection() {
+  const queryClient = useQueryClient();
+
+  const [make, setMake] = useState('');
+  const [model, setModel] = useState('');
+  const [color, setColor] = useState('');
+  const [year, setYear] = useState('');
+
+  const carsQuery = useQuery({
+    queryKey: ['cars', 'me'],
+    queryFn: fetchMyCars,
+    retry: false,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createCar,
+    onSuccess: async () => {
+      setMake('');
+      setModel('');
+      setColor('');
+      setYear('');
+      await queryClient.invalidateQueries({ queryKey: ['cars', 'me'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteCar,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['cars', 'me'] });
+    },
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const input: CarInput = {
+      make: make.trim(),
+      model: model.trim(),
+      color: color.trim(),
+      ...(year.trim() ? { year: Number(year) } : {}),
+    };
+
+    createMutation.mutate(input);
+  }
+
+  return (
+    <section>
+      <h2>Мои автомобили</h2>
+
+      {carsQuery.isLoading ? (
+        <p>Загружаем автомобили…</p>
+      ) : carsQuery.isError ? (
+        <p role="alert">
+          {carsQuery.error instanceof Error
+            ? carsQuery.error.message
+            : 'Не удалось загрузить автомобили.'}
+        </p>
+      ) : carsQuery?.data.length > 0 ? (
+        <ul>
+          {carsQuery?.data.map((car) => (
+            <li key={car.id}>
+              {car.make} {car.model}, {car.color}
+              {car.year ? `, ${car.year}` : ''}
+              <button
+                type="button"
+                onClick={() => deleteMutation.mutate(car.id)}
+                disabled={deleteMutation.isPending}
+              >
+                Удалить
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Автомобилей пока нет.</p>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <label>
+          Марка
+          <input required value={make} onChange={(event) => setMake(event.target.value)} />
+        </label>
+
+        <label>
+          Модель
+          <input required value={model} onChange={(event) => setModel(event.target.value)} />
+        </label>
+
+        <label>
+          Цвет
+          <input required value={color} onChange={(event) => setColor(event.target.value)} />
+        </label>
+
+        <label>
+          Год выпуска
+          <input
+            type="number"
+            min="1900"
+            max="2100"
+            value={year}
+            onChange={(event) => setYear(event.target.value)}
+          />
+        </label>
+
+        {createMutation.isError && (
+          <p role="alert">
+            {createMutation.error instanceof Error
+              ? createMutation.error.message
+              : 'Не удалось добавить автомобиль.'}
+          </p>
+        )}
+
+        {deleteMutation.isError && (
+          <p role="alert">
+            {deleteMutation.error instanceof Error
+              ? deleteMutation.error.message
+              : 'Не удалось удалить автомобиль.'}
+          </p>
+        )}
+
+        <button type="submit" disabled={createMutation.isPending}>
+          {createMutation.isPending ? 'Добавляем…' : 'Добавить автомобиль'}
+        </button>
+      </form>
+    </section>
   );
 }

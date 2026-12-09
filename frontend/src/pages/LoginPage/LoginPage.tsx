@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Button } from '../../components/Button/Button';
 import { PageLayout } from '../../components/PageLayout/PageLayout';
@@ -11,27 +11,8 @@ function safeNext(value: string | null): string {
   return value.startsWith('/') && !value.startsWith('//') ? value : '/templates?role=driver';
 }
 
-async function isBackendAvailable(): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 2500);
-
-  try {
-    const response = await fetch('/api/auth/me', {
-      credentials: 'include',
-      signal: controller.signal,
-    });
-    // 200 — сессия есть, 401 — бэкенд жив, но пользователь не авторизован.
-    return response.ok || response.status === 401;
-  } catch {
-    return false;
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 export function LoginPage() {
-  const { user, isLoading, signInLocally } = useAuth();
-  const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const [searchParams] = useSearchParams();
   const next = safeNext(searchParams.get('next'));
   const [failed, setFailed] = useState(searchParams.get('auth') === 'error');
@@ -49,18 +30,9 @@ export function LoginPage() {
     return <Navigate to={next} replace />;
   }
 
-  const handleLogin = async () => {
+  const handleLogin = () => {
     setIsPending(true);
     setFailed(false);
-
-    const backendAvailable = await isBackendAvailable();
-
-    if (!backendAvailable) {
-      // Бэкенд недоступен — входим в демо-режиме и сохраняем пользователя локально.
-      signInLocally();
-      navigate(next, { replace: true });
-      return;
-    }
 
     window.location.assign(`/api/auth/vk/start?next=${encodeURIComponent(next)}`);
   };
@@ -78,7 +50,7 @@ export function LoginPage() {
         )}
 
         <Button className={styles.vkButton} onClick={handleLogin} disabled={isPending}>
-          {isPending ? 'Проверяем соединение…' : 'Войти через VK ID'}
+          {isPending ? 'Переходим…' : 'Войти через VK ID'}
         </Button>
       </section>
     </PageLayout>

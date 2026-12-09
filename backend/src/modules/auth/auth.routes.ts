@@ -1,13 +1,15 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 
 import { env } from '../../config/env.js';
+import { codeChallenge, randomToken } from './pkce.js';
 import {
     deleteSession,
     getUserBySessionToken,
     sessionCookieOptions,
 } from './session.service.js';
 import {
+    buildAuthorizeUrl,
     createVkState,
     exchangeVkCode,
     matchesVkState,
@@ -31,6 +33,76 @@ function getCookieValue(
     if (!cookie) return null;
 
     return decodeURIComponent(cookie.slice(cookieName.length + 1));
+}
+
+const vkStateCookieSchema = z.object({
+    state: z.string().min(32),
+    verifier: z.string().min(43),
+    next: z.string().optional(),
+});
+
+function safeNext(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+
+    if (!value.startsWith('/') || value.startsWith('//')) return undefined;
+
+    if (value.includes('\\')) return undefined;
+
+    return value.slice(0, 500);
+}
+
+function readVkStateCookie(cookieHeader: string | undefined) {
+    const raw = getCookieValue(cookieHeader, env.VK_STATE_COOKIE_NAME);
+
+    if (!raw) return null;
+
+    try {
+        const decoded: unknown = JSON.parse(
+            Buffer.from(raw, 'base64url').toString('utf8')
+        );
+        const parsed = vkStateCookieSchema.safeParse(decoded);
+
+        return parsed.success ? parsed.data : null;
+    } catch {
+        return null;
+    }
+}
+
+function firstQueryValue(value: unknown): string | undefined {
+    return typeof value === 'string' ? value : undefined;
+}
+
+function redirectToFrontend(
+    response: Response,
+    path: string,
+    params: Record<string, string> = {}
+): void {
+    const url = new URL(safeNext(path) ?? '/', env.FRONTEND_URL);
+
+    for (const [key, value] of Object.entries(params)) {
+        url.searchParams.set(key, value);
+    }
+
+    response.redirect(url.toString());
+}
+
+function redirectToLogin(
+    response: Response,
+    reason: string,
+    next?: string
+): void {
+    const url = new URL('/login', env.FRONTEND_URL);
+
+    url.searchParams.set('auth', 'error');
+    url.searchParams.set('reason', reason);
+
+    const safe = safeNext(next);
+
+    if (safe) {
+        url.searchParams.set('next', safe);
+    }
+
+    response.redirect(url.toString());
 }
 
 function publicUser(user: {
@@ -116,6 +188,84 @@ authRouter.post('/logout', async (request, response, next) => {
         response.status(200).json({ success: true });
     } catch (error) {
         next(error);
+    }
+});
+
+/** Шаг 1: генерируем state + PKCE и уводим пользователя на форму VK ID. */
+authRouter.get('/vk/start', (request, response) => {
+    const state = createVkState();
+    const verifier = randomToken(32);
+    const next = safeNext(request.query.next);
+
+    response.cookie(
+        env.VK_STATE_COOKIE_NAME,
+        Buffer.from(
+            JSON.stringify({ state, verifier, ...(next ? { next } : {}) }),
+            'utf8'
+        ).toString('base64url'),
+        vkStateCookieOptions
+    );
+
+    response.redirect(
+        buildAuthorizeUrl({
+            state,
+            codeChallenge: codeChallenge(verifier),
+        })
+    );
+});
+
+/** Шаг 2: VK возвращает code + device_id + state, меняем код на токены. */
+authRouter.get('/vk/callback', async (request, response) => {
+    const saved = readVkStateCookie(request.headers.cookie);
+
+    response.clearCookie(env.VK_STATE_COOKIE_NAME, {
+        ...vkStateCookieOptions,
+        maxAge: undefined,
+    });
+
+    const next = saved?.next;
+
+    if (firstQueryValue(request.query.error)) {
+        redirectToLogin(response, 'vk', next);
+        return;
+    }
+
+    const code = firstQueryValue(request.query.code);
+    const state = firstQueryValue(request.query.state);
+    const deviceId = firstQueryValue(request.query.device_id);
+
+    if (!saved || !state || !matchesVkState(saved.state, state)) {
+        redirectToLogin(response, 'state', next);
+        return;
+    }
+
+    if (!code || !deviceId) {
+        redirectToLogin(response, 'callback', next);
+        return;
+    }
+
+    try {
+        const result = await exchangeVkCode({
+            code,
+            state,
+            deviceId,
+            codeVerifier: saved.verifier,
+        });
+
+        response.cookie(
+            env.SESSION_COOKIE_NAME,
+            result.session.token,
+            result.sessionCookieOptions
+        );
+
+        redirectToFrontend(response, next ?? '/', { auth: 'ok' });
+    } catch (error) {
+        console.error(
+            '[vk-oauth] callback failed:',
+            error instanceof Error ? error.message : 'unknown error'
+        );
+
+        redirectToLogin(response, 'server', next);
     }
 });
 

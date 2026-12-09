@@ -1,15 +1,19 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 
 import { env } from '../../config/env.js';
 import { prisma } from '../../infrastructure/prisma/prisma.js';
+import { randomToken } from './pkce.js';
 import { createSession, sessionCookieOptions } from './session.service.js';
 import {
     VkTokenResponseSchema,
     VkUserInfoResponseSchema,
 } from './vk.schemas.js';
 
+const VK_AUTHORIZE_URL = 'https://id.vk.ru/authorize';
 const VK_AUTH_URL = 'https://id.vk.ru/oauth2/auth';
 const VK_USER_INFO_URL = 'https://id.vk.ru/oauth2/user_info';
+
+const VK_REQUEST_TIMEOUT_MS = 10_000;
 
 export const vkStateCookieOptions = {
     httpOnly: true,
@@ -20,7 +24,23 @@ export const vkStateCookieOptions = {
 };
 
 export function createVkState(): string {
-    return randomBytes(32).toString('base64url');
+    return randomToken(32);
+}
+
+export function buildAuthorizeUrl(params: {
+    state: string;
+    codeChallenge: string;
+}): string {
+    const url = new URL(VK_AUTHORIZE_URL);
+
+    url.searchParams.set('response_type', 'code');
+    url.searchParams.set('client_id', env.VK_CLIENT_ID);
+    url.searchParams.set('redirect_uri', env.VK_REDIRECT_URI);
+    url.searchParams.set('state', params.state);
+    url.searchParams.set('code_challenge', params.codeChallenge);
+    url.searchParams.set('code_challenge_method', 'S256');
+
+    return url.toString();
 }
 
 export function matchesVkState(expected: string, actual: string): boolean {
@@ -40,6 +60,7 @@ async function postForm(url: string, data: URLSearchParams): Promise<unknown> {
             'content-type': 'application/x-www-form-urlencoded',
         },
         body: data,
+        signal: AbortSignal.timeout(VK_REQUEST_TIMEOUT_MS),
     });
 
     const body: unknown = await response.json().catch(() => null);
@@ -66,8 +87,12 @@ export async function exchangeVkCode(input: {
         client_id: env.VK_CLIENT_ID,
         device_id: input.deviceId,
         state: input.state,
-        service_token: env.VK_SERVICE_TOKEN,
     });
+
+    // service_token нужен только конфиденциальному приложению.
+    if (env.VK_SERVICE_TOKEN) {
+        tokenBody.set('service_token', env.VK_SERVICE_TOKEN);
+    }
 
     const tokenResult = VkTokenResponseSchema.safeParse(
         await postForm(VK_AUTH_URL, tokenBody)

@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE "Ride" ADD COLUMN     "fromPoint" VARCHAR(150) NOT NULL DEFAULT '',
+ADD COLUMN     "toPoint" VARCHAR(150) NOT NULL DEFAULT '';
+
+-- AlterTable
+ALTER TABLE "RideTemplate" ADD COLUMN     "fromPoint" VARCHAR(150) NOT NULL DEFAULT '',
+ADD COLUMN     "toPoint" VARCHAR(150) NOT NULL DEFAULT '';
