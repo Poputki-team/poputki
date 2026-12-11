@@ -1,16 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { fetchMyCars } from '../../api/cars';
 import type { RideTemplateInput } from '../../api/rideTemplates';
 import { Button } from '../../components/Button/Button';
 import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
 import { defaultPoints, pointsForSide, type RideDirection } from '../../lib/route';
 
 import styles from './CreateTemplateDialog.module.css';
-
-const FROM_POINTS_ID = 'create-template-from-points';
-const TO_POINTS_ID = 'create-template-to-points';
 
 type CityOption = {
   id: string;
@@ -56,17 +51,10 @@ export function CreateTemplateDialog({
   const [departureTime, setDepartureTime] = useState('08:00');
   const [from, setFrom] = useState(initialPoints.from);
   const [to, setTo] = useState(initialPoints.to);
-  const [carId, setCarId] = useState('');
   const [price, setPrice] = useState('');
   const [seats, setSeats] = useState('3');
   const [description, setDescription] = useState('');
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const carsQuery = useQuery({
-    queryKey: ['cars', 'me'],
-    queryFn: fetchMyCars,
-    retry: false,
-  });
 
   const fromPoints = pointsForSide(direction, 'from');
   const toPoints = pointsForSide(direction, 'to');
@@ -82,11 +70,6 @@ export function CreateTemplateDialog({
     event.preventDefault();
     setSubmitError(null);
 
-    if (!carId) {
-      setSubmitError('Выберите автомобиль.');
-      return;
-    }
-
     try {
       const [yugoCity, permCity] = await Promise.all([findCity('Юго-Камский'), findCity('Пермь')]);
 
@@ -96,7 +79,6 @@ export function CreateTemplateDialog({
       onCreate({
         fromCityId: fromCity.id,
         toCityId: toCity.id,
-        carId,
         departureTime,
         fromPoint: from.trim(),
         toPoint: to.trim(),
@@ -125,7 +107,7 @@ export function CreateTemplateDialog({
           Новый шаблон поездки
         </h2>
         <p className={styles.hint}>
-          Укажите маршрут, автомобиль и время. Дату выберете при публикации.
+          Укажите маршрут и время. Дату выберете при публикации.
         </p>
 
         <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
@@ -146,49 +128,35 @@ export function CreateTemplateDialog({
             </label>
 
             <label className={styles.field}>
-              <span className={styles.label}>Автомобиль *</span>
-
+              <span className={styles.label}>Откуда *</span>
               <select
                 className={styles.input}
                 required
-                value={carId}
-                onChange={(event) => setCarId(event.target.value)}
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
               >
-                <option value="">
-                  {carsQuery.isLoading ? 'Загружаем автомобили…' : 'Выберите автомобиль'}
-                </option>
-
-                {(carsQuery.data ?? []).map((car) => (
-                  <option key={car.id} value={car.id}>
-                    {car.make} {car.model}, {car.color}
-                    {car.year ? `, ${car.year}` : ''}
+                {fromPoints.map((point) => (
+                  <option key={point} value={point}>
+                    {point}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className={styles.field}>
-              <span className={styles.label}>Откуда *</span>
-              <input
-                className={styles.input}
-                type="text"
-                list={FROM_POINTS_ID}
-                required
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-              />
-            </label>
-
-            <label className={styles.field}>
               <span className={styles.label}>Куда *</span>
-              <input
+              <select
                 className={styles.input}
-                type="text"
-                list={TO_POINTS_ID}
                 required
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
-              />
+              >
+                {toPoints.map((point) => (
+                  <option key={point} value={point}>
+                    {point}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label className={styles.field}>
@@ -228,39 +196,12 @@ export function CreateTemplateDialog({
             </label>
           </div>
 
-          <datalist id={FROM_POINTS_ID}>
-            {fromPoints.map((point) => (
-              <option key={point} value={point} />
-            ))}
-          </datalist>
-
-          <datalist id={TO_POINTS_ID}>
-            {toPoints.map((point) => (
-              <option key={point} value={point} />
-            ))}
-          </datalist>
-
-          {carsQuery.isLoading && <p>Загружаем автомобили…</p>}
-
-          {carsQuery.isError && (
-            <p role="alert">
-              {carsQuery.error instanceof Error
-                ? carsQuery.error.message
-                : 'Не удалось загрузить автомобили.'}
-            </p>
-          )}
-
-          {carsQuery.data?.length === 0 && (
-            <p role="alert">Сначала добавьте автомобиль в профиле.</p>
-          )}
-
           {submitError && <p role="alert">{submitError}</p>}
 
           <div className={styles.actions}>
             <Button
               className={styles.actionButton}
               type="submit"
-              disabled={carsQuery.isLoading || !carsQuery.data?.length}
             >
               Создать
             </Button>

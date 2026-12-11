@@ -41,7 +41,7 @@
 ### Node.js + Express + TypeScript
 - **Почему Express:** самый низкий порог входа, максимум материалов, не навязывает
   архитектуру. Команда может начать писать бизнес-логику сразу.
-  
+
 ### Обязательные библиотеки
 - `zod` — валидация входных данных (объявления, бронирования, авторизация).
 - `helmet` — заголовки безопасности.
@@ -80,33 +80,42 @@
 
 ## Быстрый старт
 
-Нужны Node.js 20+ и Docker (для PostgreSQL).
+Для запуска всего стека в Docker нужны Docker Engine 24+ и Docker Compose v2.
 
 ```bash
-# 1. База данных (порт 5433)
-docker compose up -d db
+# Создать .env с параметрами VK
+cat > .env <<'EOF'
+VK_CLIENT_ID=your_vk_client_id
+VK_REDIRECT_URI=http://localhost:8080/api/auth/vk/callback
+EOF
 
-# 2. Бэкенд
-cd backend
-cp .env.example .env      # заполнить VK_CLIENT_ID и JWT_SECRET
-npm install
-npx prisma migrate dev
-npm run dev               # http://localhost:3001
+# Собрать и запустить PostgreSQL, миграции, API и frontend
+docker compose up -d --build
 
-# 3. Фронтенд (в отдельном терминале)
-cd frontend
-npm install
-npm run dev               # http://localhost:5173 — без VK-входа
-# или для реального входа через VK ID:
-npm run dev:vk            # http://localhost, порт 80
+# Открыть приложение
+open http://localhost:8080
 ```
 
-> VK ID пускает `http://localhost` только на 80-м порту. Поэтому для входа
-> через VK фронт запускается командой `npm run dev:vk`, а в `backend/.env`
-> должно быть `FRONTEND_URL=http://localhost`. Подробнее — [`docs/AUTH_VK.md`](docs/AUTH_VK.md).
+Compose автоматически ждёт готовности PostgreSQL, применяет Prisma migrations
+и запускает backend только после успешных миграций. Nginx проксирует `/api`
+во внутренний backend.
 
-Проверка API: `curl http://localhost:3001/api/health` → `{"ok":true}`.
-Проверка записи в БД: `cd backend && npm test` или `npm run demo:auth`.
+Полезные команды:
+
+```bash
+docker compose ps
+docker compose logs -f backend
+docker compose down
+```
+
+Для Node.js-разработки можно запускать только БД: `docker compose up -d db`.
+
+Проверка API и frontend:
+
+```bash
+curl http://localhost:8080/api/health
+curl http://localhost:8080/healthz
+```
 
 ## Тесты
 

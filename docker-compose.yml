@@ -1,23 +1,81 @@
-# PostgreSQL для локальной разработки на хосте.
-# В Dev Container используется .devcontainer/docker-compose.yml — эти два файла
-# нельзя поднимать одновременно, иначе оба займут порт 5432.
 services:
   db:
-    image: postgres:17
+    image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: poputki
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-poputki}
     ports:
-      - '5433:5432'
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - poputki-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d poputki']
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migration
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-poputki}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-poputki}?schema=public
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-poputki_session}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      VK_CLIENT_ID: ${VK_CLIENT_ID:?VK_CLIENT_ID is required}
+      VK_REDIRECT_URI: ${VK_REDIRECT_URI:?VK_REDIRECT_URI is required}
+      VK_SERVICE_TOKEN: ${VK_SERVICE_TOKEN:-}
+      VK_STATE_COOKIE_NAME: ${VK_STATE_COOKIE_NAME:-poputki_vk_state}
+      VK_STATE_TTL_SECONDS: ${VK_STATE_TTL_SECONDS:-300}
+    expose:
+      - "4000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: runtime
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   poputki-postgres-data:

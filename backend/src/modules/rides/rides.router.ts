@@ -23,7 +23,6 @@ const rideInclude = {
             bank: true,
         },
     },
-    car: true,
     fromCity: true,
     toCity: true,
 } satisfies Prisma.RideInclude;
@@ -209,29 +208,11 @@ ridesRouter.post('/', requireAuth, async (request, response, next) => {
             return;
         }
 
-        const car = await prisma.car.findFirst({
-            where: {
-                id: input.carId,
-                ownerId: user.id,
-            },
-        });
-
-        if (!car) {
-            response.status(400).json({
-                error: {
-                    code: 'CAR_NOT_FOUND',
-                    message: 'Автомобиль не найден среди ваших автомобилей',
-                },
-            });
-            return;
-        }
-
         const ride = await prisma.ride.create({
             data: {
                 driverId: user.id,
                 fromCityId: input.fromCityId,
                 toCityId: input.toCityId,
-                carId: input.carId,
                 departureAt: new Date(input.departureAt),
                 price: new Prisma.Decimal(input.price),
                 seatsTotal: input.seatsTotal,
@@ -322,25 +303,6 @@ ridesRouter.patch('/:id', requireAuth, async (request, response, next) => {
             return;
         }
 
-        if (input.carId) {
-            const car = await prisma.car.findFirst({
-                where: {
-                    id: input.carId,
-                    ownerId: user.id,
-                },
-            });
-
-            if (!car) {
-                response.status(400).json({
-                    error: {
-                        code: 'CAR_NOT_FOUND',
-                        message: 'Автомобиль не найден среди ваших автомобилей',
-                    },
-                });
-                return;
-            }
-        }
-
         const nextSeatsTotal = input.seatsTotal ?? currentRide.seatsTotal;
         const acceptedSeats =
             currentRide.seatsTotal - currentRide.seatsAvailable;
@@ -363,7 +325,6 @@ ridesRouter.patch('/:id', requireAuth, async (request, response, next) => {
             data: {
                 fromCityId,
                 toCityId,
-                ...(input.carId !== undefined ? { carId: input.carId } : {}),
                 ...(input.departureAt !== undefined
                     ? { departureAt: new Date(input.departureAt) }
                     : {}),

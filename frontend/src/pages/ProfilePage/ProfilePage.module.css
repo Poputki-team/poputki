@@ -139,9 +139,3 @@
   color: var(--color-text-secondary);
   font-weight: 600;
 }
-
-@media (min-width: 768px) {
-  .name {
-    font-size: 1.625rem;
-  }
-}

@@ -58,6 +58,7 @@ feedRouter.get('/', async (request, response, next) => {
                             firstName: true,
                             lastName: true,
                             avatarUrl: true,
+                            phone: true,
                             vkUrl: true,
                         },
                     },
@@ -89,7 +90,7 @@ feedRouter.get('/', async (request, response, next) => {
                         firstName: ride.driver.firstName,
                         lastName: ride.driver.lastName,
                         avatarUrl: ride.driver.avatarUrl,
-                        phone: null,
+                        phone: ride.driver.phone,
                         vkUrl: ride.driver.vkUrl,
                     },
                 }));
@@ -110,6 +111,7 @@ feedRouter.get('/', async (request, response, next) => {
                         firstName: true,
                         lastName: true,
                         avatarUrl: true,
+                        phone: true,
                         vkUrl: true,
                     },
                 },
@@ -143,7 +145,7 @@ feedRouter.get('/', async (request, response, next) => {
                     firstName: item.passenger.firstName,
                     lastName: item.passenger.lastName,
                     avatarUrl: item.passenger.avatarUrl,
-                    phone: null,
+                    phone: item.passenger.phone,
                     vkUrl: item.passenger.vkUrl,
                 },
             }));

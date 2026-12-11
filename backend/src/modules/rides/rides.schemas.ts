@@ -4,7 +4,6 @@ export const CreateRideSchema = z
     .object({
         fromCityId: z.string().min(1),
         toCityId: z.string().min(1),
-        carId: z.string().min(1),
         departureAt: z.string().datetime({ offset: true }),
         price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/),
         seatsTotal: z.coerce.number().int().min(1).max(6),
@@ -31,7 +30,6 @@ export const UpdateRideSchema = z
     .object({
         fromCityId: z.string().min(1).optional(),
         toCityId: z.string().min(1).optional(),
-        carId: z.string().min(1).optional(),
         departureAt: z.string().datetime({ offset: true }).optional(),
         price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/).optional(),
         seatsTotal: z.coerce.number().int().min(1).max(6).optional(),

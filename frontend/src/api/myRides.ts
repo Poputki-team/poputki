@@ -2,6 +2,7 @@ import type { RideCardData } from '../components/RideCard/types';
 
 type ApiRide = {
   id: string;
+  templateId: string | null;
   departureAt: string;
   price: string;
   seatsTotal: number;
@@ -34,6 +35,7 @@ function toCard(ride: ApiRide): RideCardData | null {
 
   return {
     id: ride.id,
+    templateId: ride.templateId,
     author: ride.driver,
     role: 'driver',
     direction,

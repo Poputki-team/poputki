@@ -10,6 +10,7 @@ export const YUGO_KAMSKY_POINTS = [
   'школа',
   'кафе Эдем',
   'ул Спортивная',
+  'Автовокзал',
 ] as const;
 
 export const PERM_POINTS = [
@@ -18,6 +19,7 @@ export const PERM_POINTS = [
   'отв Култаево',
   'ост Хмели',
   'ост Больничный городок',
+  'Центр',
 ] as const;
 
 export const DEFAULT_DIRECTION: RideDirection = 'yugo-perm';
