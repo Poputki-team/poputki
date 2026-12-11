@@ -4,7 +4,6 @@ export const CreateRideSchema = z
     .object({
         fromCityId: z.string().min(1),
         toCityId: z.string().min(1),
-        carId: z.string().min(1),
         departureAt: z.string().datetime({ offset: true }),
         price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/),
         seatsTotal: z.coerce.number().int().min(1).max(6),
@@ -14,10 +13,6 @@ export const CreateRideSchema = z
     .refine((value) => value.fromCityId !== value.toCityId, {
         path: ['toCityId'],
         message: 'Города отправления и прибытия должны отличаться',
-    })
-    .refine((value) => new Date(value.departureAt).getTime() > Date.now(), {
-        path: ['departureAt'],
-        message: 'Дата отправления должна быть в будущем',
     })
     .refine(
         (value) => Number(value.price) >= 0 && Number(value.price) <= 20_000,
@@ -31,7 +26,6 @@ export const UpdateRideSchema = z
     .object({
         fromCityId: z.string().min(1).optional(),
         toCityId: z.string().min(1).optional(),
-        carId: z.string().min(1).optional(),
         departureAt: z.string().datetime({ offset: true }).optional(),
         price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/).optional(),
         seatsTotal: z.coerce.number().int().min(1).max(6).optional(),

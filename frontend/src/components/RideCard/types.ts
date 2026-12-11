@@ -11,6 +11,8 @@ export type RideAuthor = {
 
 export type RideCardData = {
   id: string;
+  /** Шаблон, по которому опубликована поездка (если есть). */
+  templateId?: string | null;
   author: RideAuthor;
   role: RideRole;
   /** Направление маршрута: Юго-Камский → Пермь или обратно. */
@@ -27,6 +29,8 @@ export type RideCardData = {
   /** Количество мест — показывается только для карточек водителя. */
   seats?: number | null;
   description?: string | null;
+  /** Когда запись создана (ISO). */
+  createdAt?: string;
 };
 
 /** Шаблон хранится без даты: она подставляется при показе карточки. */

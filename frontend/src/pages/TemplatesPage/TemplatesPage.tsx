@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { fetchMyRides } from '../../api/myRides';
+import { deleteMyRide, fetchMyRides } from '../../api/myRides';
+import { deletePassengerRequest, fetchMyPassengerRequests } from '../../api/passengerRequests';
 import {
   createRideTemplate,
   deleteRideTemplate,
@@ -14,13 +15,13 @@ import {
   type RideTemplatePatch,
 } from '../../api/rideTemplates';
 import { Button } from '../../components/Button/Button';
-import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
+
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import type { RideCardAction, RideCardData } from '../../components/RideCard/types';
 import { copyToClipboard } from '../../lib/clipboard';
-import { parseRole, type RideRole } from '../../lib/role';
+import { resolveRole, writeStoredRole, type RideRole } from '../../lib/role';
 import { parseDirection, type RideDirection } from '../../lib/route';
 import { buildRideClipboardText, todayDate } from '../../rides/templateRides';
 import { CreateTemplateDialog } from './CreateTemplateDialog';
@@ -29,13 +30,11 @@ import styles from './TemplatesPage.module.css';
 
 type TemplatesView = 'rides' | 'templates';
 
-function templateToCard(template: RideTemplate): RideCardData {
+function templateToCard(template: RideTemplate, date: string): RideCardData {
   const direction: RideDirection =
     template.fromCity.name.trim().toLocaleLowerCase('ru-RU') === 'юго-камский'
       ? 'yugo-perm'
       : 'perm-yugo';
-
-  const date = todayDate();
 
   return {
     id: template.id,
@@ -69,12 +68,17 @@ export function TemplatesPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const role = parseRole(searchParams.get('role'));
+  const role = resolveRole(searchParams.get('role'));
   const direction = parseDirection(searchParams.get('direction'));
-
   const [view, setView] = useState<TemplatesView>('templates');
+  const activeView: TemplatesView = role === 'passenger' ? 'rides' : view;
   const [isCreateOpen, setCreateOpen] = useState(false);
   const [isPassengerRequestOpen, setPassengerRequestOpen] = useState(false);
+  const [templateDates, setTemplateDates] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    writeStoredRole(role);
+  }, [role]);
 
   const templatesQuery = useQuery({
     queryKey: ['ride-templates', 'me'],
@@ -85,7 +89,14 @@ export function TemplatesPage() {
   const ridesQuery = useQuery({
     queryKey: ['my-rides'],
     queryFn: fetchMyRides,
-    enabled: view === 'rides',
+    enabled: role === 'driver',
+    retry: false,
+  });
+
+  const passengerRequestsQuery = useQuery({
+    queryKey: ['my-passenger-requests'],
+    queryFn: fetchMyPassengerRequests,
+    enabled: role === 'passenger',
     retry: false,
   });
 
@@ -117,10 +128,27 @@ export function TemplatesPage() {
     },
   });
 
+  const deletePassengerRequestMutation = useMutation({
+    mutationFn: (id: string) => deletePassengerRequest(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-passenger-requests'] });
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+
+  const deleteRideMutation = useMutation({
+    mutationFn: (id: string) => deleteMyRide(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-rides'] });
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+
   const publishMutation = useMutation({
     mutationFn: ({ id, departureAt }: { id: string; departureAt: string }) =>
       publishRideTemplate(id, departureAt),
     onSuccess: async () => {
+      setView('rides');
       await queryClient.invalidateQueries({ queryKey: ['my-rides'] });
       await queryClient.invalidateQueries({ queryKey: ['feed'] });
     },
@@ -132,26 +160,36 @@ export function TemplatesPage() {
     setSearchParams(params, { replace: true });
   };
 
-  const changeDirection = (nextDirection: RideDirection) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('direction', nextDirection);
-    setSearchParams(params, { replace: true });
-  };
-
-  const templates = templatesQuery.data ?? [];
+  const templates = useMemo(() => templatesQuery.data ?? [], [templatesQuery.data]);
   const visibleTemplates = useMemo(
     () =>
-      templates
-        .filter((template) => {
-          const isYugo = template.fromCity.name.trim().toLocaleLowerCase('ru-RU') === 'юго-камский';
-
-          return (direction === 'yugo-perm') === isYugo;
-        })
-        .map(templateToCard),
-    [templates, direction]
+      templates.map((template) =>
+        templateToCard(template, templateDates[template.id] ?? (template.departureDate || todayDate()))
+      ),
+    [templates, templateDates]
   );
 
-  const rides = role === 'driver' ? (ridesQuery.data ?? []) : [];
+  const rides =
+    role === 'driver' ? (ridesQuery.data ?? []) : (passengerRequestsQuery.data ?? []);
+  const ridesLoading =
+    role === 'driver' ? ridesQuery.isLoading : passengerRequestsQuery.isLoading;
+  const ridesError = role === 'driver' ? ridesQuery.error : passengerRequestsQuery.error;
+
+  const publishedByTemplate = useMemo(() => {
+    const result: Record<string, string> = {};
+
+    for (const ride of ridesQuery.data ?? []) {
+      if (!ride.templateId) continue;
+
+      const publishedAt = ride.createdAt ?? ride.departureAt;
+      const current = result[ride.templateId];
+      if (!current || publishedAt > current) {
+        result[ride.templateId] = publishedAt;
+      }
+    }
+
+    return result;
+  }, [ridesQuery.data]);
 
   const handleTemplateAction = async (action: RideCardAction, card: RideCardData) => {
     const template = templates.find((item) => item.id === card.id);
@@ -162,17 +200,28 @@ export function TemplatesPage() {
     }
 
     if (action === 'delete') {
+      setTemplateDates((previous) => {
+        if (!(template.id in previous)) return previous;
+        const next = { ...previous };
+        delete next[template.id];
+        return next;
+      });
       await deleteMutation.mutateAsync(template.id);
       return;
     }
 
     if (action === 'publish') {
-      const localDateTime = `${card.date}T${template.departureTime}:00`;
-      const departureAt = new Date(localDateTime);
+      const base = new Date(`${card.date}T${template.departureTime}:00`);
 
-      if (Number.isNaN(departureAt.getTime())) {
+      if (Number.isNaN(base.getTime())) {
         throw new Error('Некорректная дата или время отправления');
       }
+
+      // Если время сегодня уже прошло — публикуем на тот же час, но на завтра.
+      const departureAt =
+        base.getTime() > Date.now()
+          ? base
+          : new Date(base.getTime() + 24 * 60 * 60 * 1000);
 
       await publishMutation.mutateAsync({
         id: template.id,
@@ -181,30 +230,49 @@ export function TemplatesPage() {
     }
   };
 
-  const handleTemplateSave = async (card: RideCardData) => {
+  const handleTemplateSave = async (card: RideCardData): Promise<boolean> => {
     const template = templates.find((item) => item.id === card.id);
-    if (!template) return;
+    if (!template) return false;
 
+    const departureTime = getLocalTime(card.departureAt);
     const fromIsYugo = card.direction === 'yugo-perm';
 
-    await updateMutation.mutateAsync({
-      id: template.id,
-      input: {
-        fromCityId: fromIsYugo ? template.fromCityId : template.toCityId,
-        toCityId: fromIsYugo ? template.toCityId : template.fromCityId,
-        departureTime: getLocalTime(card.departureAt),
-        fromPoint: card.from.trim(),
-        toPoint: card.to.trim(),
-        ...(card.price != null ? { price: card.price.toFixed(2) } : {}),
-        ...(card.seats != null ? { seatsTotal: card.seats } : {}),
-        description: card.description ?? null,
-      },
-    });
+    try {
+      await updateMutation.mutateAsync({
+        id: template.id,
+        input: {
+          fromCityId: fromIsYugo ? template.fromCityId : template.toCityId,
+          toCityId: fromIsYugo ? template.toCityId : template.fromCityId,
+          departureTime,
+          departureDate: card.date,
+          fromPoint: card.from.trim(),
+          toPoint: card.to.trim(),
+          ...(card.price != null ? { price: card.price.toFixed(2) } : {}),
+          ...(card.seats != null ? { seatsTotal: card.seats } : {}),
+          description: card.description ?? null,
+        },
+      });
+    } catch {
+      return false;
+    }
+
+    setTemplateDates((previous) => ({ ...previous, [template.id]: card.date }));
+
+    return true;
   };
 
   const handleRideAction = async (action: RideCardAction, ride: RideCardData) => {
     if (action === 'copy') {
       return copyToClipboard(buildRideClipboardText(ride));
+    }
+
+    if (action === 'delete' && role === 'passenger') {
+      await deletePassengerRequestMutation.mutateAsync(ride.id);
+      return;
+    }
+
+    if (action === 'delete' && role === 'driver') {
+      await deleteRideMutation.mutateAsync(ride.id);
     }
   };
 
@@ -214,23 +282,35 @@ export function TemplatesPage() {
   };
 
   const pageError =
-    createMutation.error ?? updateMutation.error ?? deleteMutation.error ?? publishMutation.error;
+    createMutation.error ??
+    updateMutation.error ??
+    deleteMutation.error ??
+    deletePassengerRequestMutation.error ??
+    deleteRideMutation.error ??
+    publishMutation.error;
 
   return (
     <>
       <PageLayout
-        top={<RoleSwitch value={role} onChange={changeRole} />}
+        top={
+          <>
+            <Button variant="secondary" onClick={() => navigate('/')}>
+              На главную
+            </Button>
+            <RoleSwitch value={role} onChange={changeRole} />
+          </>
+        }
         controls={
           <div className={styles.controls}>
             <div className={styles.viewSwitch} role="group" aria-label="Мои поездки или шаблоны">
               <button
                 type="button"
                 className={
-                  view === 'rides'
+                  activeView === 'rides'
                     ? `${styles.viewOption} ${styles.viewOptionActive}`
                     : styles.viewOption
                 }
-                aria-pressed={view === 'rides'}
+                aria-pressed={activeView === 'rides'}
                 onClick={() => setView('rides')}
               >
                 Мои поездки
@@ -240,11 +320,11 @@ export function TemplatesPage() {
                 <button
                   type="button"
                   className={
-                    view === 'templates'
+                    activeView === 'templates'
                       ? `${styles.viewOption} ${styles.viewOptionActive}`
                       : styles.viewOption
                   }
-                  aria-pressed={view === 'templates'}
+                  aria-pressed={activeView === 'templates'}
                   onClick={() => setView('templates')}
                 >
                   Шаблоны
@@ -252,17 +332,8 @@ export function TemplatesPage() {
               )}
             </div>
 
-            <DirectionSwitch value={direction} onChange={changeDirection} />
-
             <div className={styles.actionButtons}>
-              <Button
-                variant="secondary"
-                onClick={() => navigate(`/search?role=${role}&direction=${direction}`)}
-              >
-                Найти поездку
-              </Button>
-
-              {role === 'driver' && view === 'templates' && (
+              {role === 'driver' && activeView === 'templates' && (
                 <Button onClick={() => setCreateOpen(true)}>Создать шаблон</Button>
               )}
 
@@ -274,7 +345,7 @@ export function TemplatesPage() {
         }
       >
         <section className={styles.content}>
-          <h1>{view === 'templates' && role === 'driver' ? 'Шаблоны поездок' : 'Мои поездки'}</h1>
+          <h1>{activeView === 'templates' && role === 'driver' ? 'Шаблоны поездок' : 'Мои поездки'}</h1>
 
           {pageError && (
             <p className={styles.hint} role="alert">
@@ -282,7 +353,7 @@ export function TemplatesPage() {
             </p>
           )}
 
-          {view === 'templates' && role === 'driver' ? (
+          {activeView === 'templates' && role === 'driver' ? (
             templatesQuery.isLoading ? (
               <p className={styles.hint}>Загружаем шаблоны…</p>
             ) : templatesQuery.isError ? (
@@ -298,6 +369,7 @@ export function TemplatesPage() {
                     key={template.id}
                     ride={template}
                     variant="templates"
+                    publishedAt={publishedByTemplate[template.id] ?? null}
                     onAction={handleTemplateAction}
                     onSave={handleTemplateSave}
                   />
@@ -306,29 +378,31 @@ export function TemplatesPage() {
             ) : (
               <p className={styles.hint}>Шаблонов пока нет.</p>
             )
-          ) : ridesQuery.isLoading ? (
+          ) : ridesLoading ? (
             <p className={styles.hint}>Загружаем поездки…</p>
-          ) : ridesQuery.isError ? (
+          ) : ridesError ? (
             <p className={styles.hint} role="alert">
-              {ridesQuery.error instanceof Error
-                ? ridesQuery.error.message
+              {ridesError instanceof Error
+                ? ridesError.message
                 : 'Не удалось загрузить поездки.'}
             </p>
           ) : rides.length > 0 ? (
             <div className={styles.cards}>
-              {rides
-                .filter((ride) => ride.direction === direction)
-                .map((ride) => (
-                  <RideCard
-                    key={ride.id}
-                    ride={ride}
-                    variant="my-rides"
-                    onAction={handleRideAction}
-                  />
-                ))}
+              {rides.map((ride) => (
+                <RideCard
+                  key={ride.id}
+                  ride={ride}
+                  variant="my-rides"
+                  onAction={handleRideAction}
+                />
+              ))}
             </div>
           ) : (
-            <p className={styles.hint}>Опубликованных поездок пока нет.</p>
+            <p className={styles.hint}>
+              {role === 'passenger'
+                ? 'Вы ещё не создавали объявлений.'
+                : 'Опубликованных поездок пока нет.'}
+            </p>
           )}
         </section>
       </PageLayout>
@@ -347,6 +421,7 @@ export function TemplatesPage() {
           onClose={() => setPassengerRequestOpen(false)}
           onCreated={async () => {
             setPassengerRequestOpen(false);
+            await queryClient.invalidateQueries({ queryKey: ['my-passenger-requests'] });
             await queryClient.invalidateQueries({ queryKey: ['feed'] });
           }}
         />

@@ -136,12 +136,6 @@
 }
 
 .error {
-  color: var(--color-text-secondary);
+  color: var(--color-danger);
   font-weight: 600;
-}
-
-@media (min-width: 768px) {
-  .name {
-    font-size: 1.625rem;
-  }
 }

@@ -3,12 +3,12 @@ import { z } from 'zod';
 const templateFields = {
     fromCityId: z.string().min(1),
     toCityId: z.string().min(1),
-    carId: z.string().min(1),
     price: z.string().regex(/^\d{1,8}(\.\d{1,2})?$/),
     seatsTotal: z.coerce.number().int().min(1).max(6),
     description: z.string().trim().max(500).nullable().optional(),
     amenities: z.array(z.string().trim().min(1)).default([]),
     departureTime: z.string().regex(/^\d{2}:\d{2}$/),
+    departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     fromPoint: z.string().trim().min(1).max(150),
     toPoint: z.string().trim().min(1).max(150),
 };
@@ -28,13 +28,13 @@ export const UpdateRideTemplateSchema = z
     .object({
         fromCityId: templateFields.fromCityId.optional(),
         toCityId: templateFields.toCityId.optional(),
-        carId: templateFields.carId.optional(),
         price: templateFields.price.optional(),
         seatsTotal: templateFields.seatsTotal.optional(),
         description: templateFields.description,
         amenities: templateFields.amenities.optional(),
         isActive: z.boolean().optional(),
         departureTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         fromPoint: z.string().trim().min(1).max(150).optional(),
         toPoint: z.string().trim().min(1).max(150).optional(),
     })

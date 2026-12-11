@@ -14,7 +14,7 @@ import {
   formatRideTimeRange,
 } from '../../lib/ride';
 import { defaultPoints, pointsForSide, type RideDirection } from '../../lib/route';
-import { combineDateAndTime, formatTimeInput } from '../../rides/templateRides';
+import { combineDateAndTime, formatTimeInput, todayDate } from '../../rides/templateRides';
 import { Button } from '../Button/Button';
 import { DirectionSwitch } from '../DirectionSwitch/DirectionSwitch';
 import { RideContactModal } from './RideContactModal';
@@ -24,11 +24,13 @@ import styles from './RideCard.module.css';
 type RideCardProps = {
   ride: RideCardData;
   variant?: RideCardVariant;
+  /** ISO-дата последней публикации шаблона, если он уже публиковался. */
+  publishedAt?: string | null;
   onAction?: (
     action: RideCardAction,
     ride: RideCardData
   ) => void | boolean | Promise<void | boolean>;
-  onSave?: (ride: RideCardData) => void;
+  onSave?: (ride: RideCardData) => void | boolean | Promise<void | boolean>;
 };
 
 function CopyIcon() {
@@ -96,7 +98,13 @@ function initials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 }
 
-export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardProps) {
+export function RideCard({
+  ride,
+  variant = 'feed',
+  publishedAt,
+  onAction,
+  onSave,
+}: RideCardProps) {
   const [isContactOpen, setContactOpen] = useState(false);
   const [isEditing, setEditing] = useState(false);
   const [draft, setDraft] = useState<RideCardData>(ride);
@@ -120,9 +128,14 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
     ? formatRideTime(ride.departureAt, ride.arrivalAt)
     : formatRideTimeRange(ride.departureAt, ride.arrivalAt);
 
-  const rows: Array<{ icon: string; text: string }> = [
-    { icon: '📅', text: formatRideDate(ride.date) },
-  ];
+  const rows: Array<{ icon: string; text: string }> = [];
+  if (variant === 'templates' || (variant === 'my-rides' && ride.role === 'driver')) {
+    rows.push({
+      icon: '🛣️',
+      text: ride.direction === 'yugo-perm' ? 'Юго-Камский → Пермь' : 'Пермь → Юго-Камский',
+    });
+  }
+  rows.push({ icon: '📅', text: formatRideDate(ride.date) });
   if (time) rows.push({ icon: '⏰', text: isDriver ? time : `Отправление: ${time}` });
   if (ride.from) rows.push({ icon: '📍', text: `с: ${ride.from}` });
   if (ride.to) rows.push({ icon: '🏁', text: `до: ${ride.to}` });
@@ -174,6 +187,20 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
     }));
   };
 
+  const handleDepartureDateTimeChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    if (!value) return;
+
+    const [date, time = '00:00'] = value.split('T');
+
+    setDraft((previous) => ({
+      ...previous,
+      date,
+      departureAt:
+        combineDateAndTime(date, `${date}T${time}:00`) ?? previous.departureAt,
+    }));
+  };
+
   const handleArrivalTimeChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setDraft((previous) => ({
@@ -202,7 +229,7 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
   const fromPointsId = `ride-from-points-${ride.id}`;
   const toPointsId = `ride-to-points-${ride.id}`;
 
-  const handleSave = (event: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const updated: RideCardData = {
       ...draft,
@@ -210,7 +237,8 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
       to: draft.to.trim(),
       description: draft.description?.trim() || null,
     };
-    onSave?.(updated);
+    const result = await onSave?.(updated);
+    if (result === false) return;
     setEditing(false);
   };
 
@@ -239,24 +267,28 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
       >
         {hasControls && !isEditing && (
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
-              title={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
-              onClick={() => void handleAction('copy')}
-            >
-              <CopyIcon />
-            </button>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label="Редактировать"
-              title="Редактировать"
-              onClick={startEdit}
-            >
-              <EditIcon />
-            </button>
+            {!(isTemplateLike && ride.role === 'passenger') && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
+                title={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
+                onClick={() => void handleAction('copy')}
+              >
+                <CopyIcon />
+              </button>
+            )}
+            {onSave && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label="Редактировать"
+                title="Редактировать"
+                onClick={startEdit}
+              >
+                <EditIcon />
+              </button>
+            )}
             <button
               type="button"
               className={styles.iconButton}
@@ -305,63 +337,70 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
             <DirectionSwitch value={draft.direction} onChange={changeDirection} />
 
             <div className={styles.editGrid}>
-              <label className={styles.field}>
-                <span className={styles.label}>Дата *</span>
-                <input
-                  className={styles.input}
-                  type="date"
-                  required
-                  value={draft.date}
-                  onChange={handleDateChange}
-                />
-              </label>
-
-              {isDriver ? (
-                <>
-                  <label className={styles.field}>
-                    <span className={styles.label}>Время отправления *</span>
-                    <input
-                      className={styles.input}
-                      type="time"
-                      required
-                      value={formatTimeInput(draft.departureAt)}
-                      onChange={handleDepartureTimeChange}
-                    />
-                  </label>
-
-                  <label className={styles.field}>
-                    <span className={styles.label}>Время прибытия</span>
-                    <input
-                      className={styles.input}
-                      type="time"
-                      value={formatTimeInput(draft.arrivalAt)}
-                      onChange={handleArrivalTimeChange}
-                    />
-                  </label>
-                </>
+              {variant === 'templates' ? (
+                <label className={`${styles.field} ${styles.fieldWide}`}>
+                  <span className={styles.label}>Дата и время *</span>
+                  <input
+                    className={styles.input}
+                    type="datetime-local"
+                    required
+                    min={`${todayDate()}T00:00`}
+                    value={`${draft.date}T${formatTimeInput(draft.departureAt)}`}
+                    onChange={handleDepartureDateTimeChange}
+                  />
+                </label>
               ) : (
                 <>
                   <label className={styles.field}>
-                    <span className={styles.label}>Время отправления с *</span>
+                    <span className={styles.label}>Дата *</span>
                     <input
                       className={styles.input}
-                      type="time"
+                      type="date"
                       required
-                      value={formatTimeInput(draft.departureAt)}
-                      onChange={handleDepartureTimeChange}
+                      min={todayDate()}
+                      value={draft.date}
+                      onChange={handleDateChange}
                     />
                   </label>
 
-                  <label className={styles.field}>
-                    <span className={styles.label}>Время отправления до *</span>
-                    <input
-                      className={styles.input}
-                      type="time"
-                      required
-                      value={formatTimeInput(draft.arrivalAt)}
-                      onChange={handleArrivalTimeChange}
-                    />
-                  </label>
+                  {isDriver ? (
+                    <>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Время отправления *</span>
+                        <input
+                          className={styles.input}
+                          type="time"
+                          required
+                          value={formatTimeInput(draft.departureAt)}
+                          onChange={handleDepartureTimeChange}
+                        />
+                      </label>
+                    </>
+                  ) : (
+                    <>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Время отправления с *</span>
+                        <input
+                          className={styles.input}
+                          type="time"
+                          required
+                          value={formatTimeInput(draft.departureAt)}
+                          onChange={handleDepartureTimeChange}
+                        />
+                      </label>
+
+                      <label className={styles.field}>
+                        <span className={styles.label}>Время отправления до *</span>
+                        <input
+                          className={styles.input}
+                          type="time"
+                          required
+                          value={formatTimeInput(draft.arrivalAt)}
+                          onChange={handleArrivalTimeChange}
+                        />
+                      </label>
+                    </>
+                  )}
                 </>
               )}
 
@@ -479,6 +518,17 @@ export function RideCard({ ride, variant = 'feed', onAction, onSave }: RideCardP
             >
               Опубликовать
             </Button>
+
+            {publishedAt && (
+              <p
+                className={styles.published}
+                role="status"
+                title={`Последняя публикация: ${formatRideDate(todayDate(new Date(publishedAt)))}, ${formatRideTime(publishedAt)}`}
+              >
+                В ленте · {formatRideDate(todayDate(new Date(publishedAt)))},{' '}
+                {formatRideTime(publishedAt)}
+              </p>
+            )}
           </div>
         )}
       </article>

@@ -5,7 +5,6 @@ import type { RideCardData } from '../components/RideCard/types';
 export type TemplateDraft = {
   fromCityId: string;
   toCityId: string;
-  carId: string;
   departureTime: string;
   fromPoint: string;
   toPoint: string;

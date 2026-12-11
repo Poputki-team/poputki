@@ -51,7 +51,6 @@ model User {
   updatedAt DateTime @updatedAt
 
   sessions          Session[]
-  cars              Car[]
   rides             Ride[]             @relation("RideDriver")
   templates         RideTemplate[]
   rideRequests      RideRequest[]      @relation("RequestPassenger")
@@ -97,29 +96,11 @@ model City {
   @@index([region, name])
 }
 
-model Car {
-  id        String   @id @default(cuid())
-  ownerId   String
-  make      String
-  model     String
-  color     String
-  year      Int?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  owner     User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  rides     Ride[]
-  templates RideTemplate[]
-
-  @@index([ownerId])
-}
-
 model RideTemplate {
   id            String   @id @default(cuid())
   driverId      String
   fromCityId    String
   toCityId      String
-  carId         String
   price         Decimal  @db.Decimal(10, 2)
   seatsTotal    Int
   description   String?  @db.VarChar(500)
@@ -128,13 +109,13 @@ model RideTemplate {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   departureTime String   @default("08:00") @db.VarChar(5)
+  departureDate String   @default("") @db.VarChar(10)
   fromPoint     String   @default("") @db.VarChar(150)
   toPoint       String   @default("") @db.VarChar(150)
 
   driver   User   @relation(fields: [driverId], references: [id], onDelete: Cascade)
   fromCity City   @relation("TemplateFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
   toCity   City   @relation("TemplateTo", fields: [toCityId], references: [id], onDelete: Restrict)
-  car      Car    @relation(fields: [carId], references: [id], onDelete: Restrict)
   rides    Ride[]
 
   @@index([driverId, isActive])
@@ -146,7 +127,6 @@ model Ride {
   templateId     String?
   fromCityId     String
   toCityId       String
-  carId          String
   departureAt    DateTime
   price          Decimal    @db.Decimal(10, 2)
   seatsTotal     Int
@@ -163,7 +143,6 @@ model Ride {
   template RideTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
   fromCity City          @relation("RideFrom", fields: [fromCityId], references: [id], onDelete: Restrict)
   toCity   City          @relation("RideTo", fields: [toCityId], references: [id], onDelete: Restrict)
-  car      Car           @relation(fields: [carId], references: [id], onDelete: Restrict)
   requests RideRequest[]
   reviews  Review[]
   reports  Report[]

@@ -6,8 +6,8 @@ import { PageLayout } from '../../components/PageLayout/PageLayout';
 import styles from './LoginPage.module.css';
 
 function safeNext(value: string | null): string {
-  // После входа пользователь попадает в шаблоны в роли водителя.
-  if (!value) return '/templates?role=driver';
+  // После входа пользователь попадает на ленту, откуда может перейти в профиль.
+  if (!value) return '/';
   return value.startsWith('/') && !value.startsWith('//') ? value : '/templates?role=driver';
 }
 
@@ -39,7 +39,8 @@ export function LoginPage() {
 
   return (
     <PageLayout>
-      <section className={styles.card}>
+      <div className={styles.cardWrapper}>
+        <section className={styles.card}>
         <h1>ЮК Попутки</h1>
         <p>Поездки между Юго-Камским и Пермью. Войдите через VK ID, чтобы продолжить.</p>
 
@@ -52,7 +53,8 @@ export function LoginPage() {
         <Button className={styles.vkButton} onClick={handleLogin} disabled={isPending}>
           {isPending ? 'Переходим…' : 'Войти через VK ID'}
         </Button>
-      </section>
+        </section>
+      </div>
     </PageLayout>
   );
 }

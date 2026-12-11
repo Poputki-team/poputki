@@ -3,8 +3,12 @@
   --color-surface: #ffffff;
   --color-surface-subtle: #e5e9f0;
   --color-border: #d8dee9;
-  --color-accent: #5e81ac;
-  --color-accent-hover: #4c6d96;
+  --color-accent: #2c2c2c;
+  --color-accent-hover: #4e4e4e;
+  --color-vk-accent: #4a90e2;
+  --color-vk-accent-hover: #357abd;
+  --color-danger: #d92d20;
+  --color-danger-surface: #fef3f2;
   --color-text-primary: #2e3440;
   --color-text-secondary: #4c566a;
   --color-text-on-accent: #ffffff;

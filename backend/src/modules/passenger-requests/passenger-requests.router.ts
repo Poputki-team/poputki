@@ -135,6 +135,28 @@ passengerRequestsRouter.get('/', async (request, response, next) => {
 });
 
 passengerRequestsRouter.get(
+    '/me',
+    requireAuth,
+    async (_request, response, next) => {
+        try {
+            const user = response.locals.user;
+
+            const requests = await prisma.passengerRequest.findMany({
+                where: { passengerId: user.id },
+                include: requestInclude,
+                orderBy: { departureFrom: 'desc' },
+            });
+
+            response.status(200).json({
+                requests: requests.map(serializeRequest),
+            });
+        } catch (error) {
+            next(error);
+        }
+    },
+);
+
+passengerRequestsRouter.get(
     '/:id',
     async (request, response, next) => {
         try {
@@ -198,15 +220,7 @@ passengerRequestsRouter.post(
             const user = response.locals.user;
             const input = parsed.data;
 
-            if (new Date(input.departureFrom).getTime() <= Date.now()) {
-                response.status(400).json({
-                    error: {
-                        code: 'DEPARTURE_IN_PAST',
-                        message: 'Время отправления должно быть в будущем',
-                    },
-                });
-                return;
-            }
+
 
             const route = await validateRoute(
                 input.fromCityId,
@@ -336,18 +350,7 @@ passengerRequestsRouter.patch(
                 ? new Date(input.departureFrom)
                 : current.departureFrom;
 
-            if (
-                departureFrom.getTime() <= Date.now() &&
-                input.status !== 'CANCELLED'
-            ) {
-                response.status(400).json({
-                    error: {
-                        code: 'DEPARTURE_IN_PAST',
-                        message: 'Время отправления должно быть в будущем',
-                    },
-                });
-                return;
-            }
+
 
             const updated =
                 await prisma.passengerRequest.update({

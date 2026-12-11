@@ -12,7 +12,6 @@ import {
 export const rideTemplatesRouter = Router();
 
 const templateInclude = {
-    car: true,
     fromCity: true,
     toCity: true,
     driver: {
@@ -126,32 +125,17 @@ rideTemplatesRouter.post('/', async (request, response, next) => {
             return;
         }
 
-        const car = await prisma.car.findFirst({
-            where: { id: input.carId, ownerId: user.id },
-            select: { id: true },
-        });
-
-        if (!car) {
-            response.status(400).json({
-                error: {
-                    code: 'CAR_NOT_FOUND',
-                    message: 'Автомобиль не найден среди ваших автомобилей',
-                },
-            });
-            return;
-        }
-
         const template = await prisma.rideTemplate.create({
             data: {
                 driverId: user.id,
                 fromCityId: input.fromCityId,
                 toCityId: input.toCityId,
-                carId: input.carId,
                 price: new Prisma.Decimal(input.price),
                 seatsTotal: input.seatsTotal,
                 description: input.description ?? null,
                 amenities: input.amenities,
                 departureTime: input.departureTime,
+                departureDate: input.departureDate ?? '',
                 fromPoint: input.fromPoint,
                 toPoint: input.toPoint,
             },
@@ -224,29 +208,11 @@ rideTemplatesRouter.patch('/:id', async (request, response, next) => {
             return;
         }
 
-        if (input.carId !== undefined) {
-            const car = await prisma.car.findFirst({
-                where: { id: input.carId, ownerId: user.id },
-                select: { id: true },
-            });
-
-            if (!car) {
-                response.status(400).json({
-                    error: {
-                        code: 'CAR_NOT_FOUND',
-                        message: 'Автомобиль не найден среди ваших автомобилей',
-                    },
-                });
-                return;
-            }
-        }
-
         const template = await prisma.rideTemplate.update({
             where: { id: current.id },
             data: {
                 fromCityId,
                 toCityId,
-                ...(input.carId !== undefined ? { carId: input.carId } : {}),
                 ...(input.price !== undefined
                     ? { price: new Prisma.Decimal(input.price) }
                     : {}),
@@ -264,6 +230,9 @@ rideTemplatesRouter.patch('/:id', async (request, response, next) => {
                     : {}),
                 ...(input.departureTime !== undefined
                     ? { departureTime: input.departureTime }
+                    : {}),
+                ...(input.departureDate !== undefined
+                    ? { departureDate: input.departureDate }
                     : {}),
                 ...(input.fromPoint !== undefined ? { fromPoint: input.fromPoint } : {}),
                 ...(input.toPoint !== undefined ? { toPoint: input.toPoint } : {}),
@@ -336,17 +305,12 @@ rideTemplatesRouter.post('/:id/publish', async (request, response, next) => {
 
         const parsed = PublishRideTemplateSchema.safeParse(request.body);
 
-        if (
-            !parsed.success ||
-            new Date(parsed.data?.departureAt ?? '').getTime() <= Date.now()
-        ) {
+        if (!parsed.success) {
             response.status(400).json({
                 error: {
                     code: 'VALIDATION_ERROR',
-                    message: 'Укажите дату отправления в будущем',
-                    ...(parsed.success
-                        ? {}
-                        : { details: validationDetails(parsed.error) }),
+                    message: 'Проверьте дату отправления',
+                    details: validationDetails(parsed.error),
                 },
             });
             return;
@@ -380,7 +344,6 @@ rideTemplatesRouter.post('/:id/publish', async (request, response, next) => {
                 toCityId: template.toCityId,
                 fromPoint: template.fromPoint,
                 toPoint: template.toPoint,
-                carId: template.carId,
                 departureAt: new Date(parsed.data.departureAt),
                 price: template.price,
                 seatsTotal: template.seatsTotal,
@@ -399,7 +362,6 @@ rideTemplatesRouter.post('/:id/publish', async (request, response, next) => {
                         vkUrl: true,
                     },
                 },
-                car: true,
                 fromCity: true,
                 toCity: true,
             },

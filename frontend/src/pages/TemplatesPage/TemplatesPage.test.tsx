@@ -266,16 +266,6 @@ describe('TemplatesPage', () => {
     expect(within(published as HTMLElement).getByText('с: ул. Спортивная')).toBeTruthy();
   });
 
-  it('ведёт на страницу поиска по кнопке «Найти поездку»', async () => {
-    const user = userEvent.setup();
-    renderApp();
-
-    await user.click(screen.getByRole('button', { name: 'Найти поездку' }));
-
-    expect(screen.getByRole('heading', { name: 'Поиск поездки' })).toBeTruthy();
-    expect(screen.getByText('с: ул. Спортивная')).toBeTruthy();
-  });
-
   it('снова ставит сегодняшнюю дату при повторном открытии страницы', async () => {
     const user = userEvent.setup();
     renderApp();

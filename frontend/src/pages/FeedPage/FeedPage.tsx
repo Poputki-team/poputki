@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { CountdownNotice } from '../../components/CountdownNotice/CountdownNotice';
@@ -5,7 +6,7 @@ import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitc
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
-import { parseRole, type RideRole } from '../../lib/role';
+import { resolveRole, writeStoredRole, type RideRole } from '../../lib/role';
 import { parseDirection, type RideDirection } from '../../lib/route';
 import { useQuery } from '@tanstack/react-query';
 import { fetchFeed } from '../../api/feed';
@@ -14,8 +15,12 @@ import styles from './FeedPage.module.css';
 export function FeedPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const role = parseRole(searchParams.get('role'));
+  const role = resolveRole(searchParams.get('role'));
   const direction = parseDirection(searchParams.get('direction'));
+
+  useEffect(() => {
+    writeStoredRole(role);
+  }, [role]);
   const feedQuery = useQuery({
     queryKey: ['feed', role, direction],
     queryFn: () => fetchFeed(role, direction),
@@ -53,9 +58,8 @@ export function FeedPage() {
       }
       controls={
         <div className={styles.controls}>
-          <Button onClick={() => navigate('/templates')}>Предложить поездку</Button>
-          <Button variant="secondary" onClick={() => navigate('/search')}>
-            Найти поездку
+          <Button onClick={() => navigate(`/templates?role=${role}&direction=${direction}`)}>
+            Предложить поездку
           </Button>
           <DirectionSwitch value={direction} onChange={changeDirection} />
         </div>

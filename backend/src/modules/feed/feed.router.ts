@@ -58,6 +58,7 @@ feedRouter.get('/', async (request, response, next) => {
                             firstName: true,
                             lastName: true,
                             avatarUrl: true,
+                            phone: true,
                             vkUrl: true,
                         },
                     },
@@ -78,8 +79,8 @@ feedRouter.get('/', async (request, response, next) => {
                     date: ride.departureAt.toISOString().slice(0, 10),
                     departureAt: ride.departureAt.toISOString(),
                     arrivalAt: null,
-                    from: ride.fromCity.name,
-                    to: ride.toCity.name,
+                    from: ride.fromPoint?.trim() || ride.fromCity.name,
+                    to: ride.toPoint?.trim() || ride.toCity.name,
                     price: formatPrice(ride.price),
                     seats: ride.seatsAvailable,
                     description: ride.description,
@@ -89,7 +90,7 @@ feedRouter.get('/', async (request, response, next) => {
                         firstName: ride.driver.firstName,
                         lastName: ride.driver.lastName,
                         avatarUrl: ride.driver.avatarUrl,
-                        phone: null,
+                        phone: ride.driver.phone,
                         vkUrl: ride.driver.vkUrl,
                     },
                 }));
@@ -98,10 +99,14 @@ feedRouter.get('/', async (request, response, next) => {
             return;
         }
 
+        const now = new Date();
         const requests = await prisma.passengerRequest.findMany({
             where: {
                 status: 'ACTIVE',
-                departureFrom: { gt: new Date() },
+                OR: [
+                    { departureTo: { gt: now } },
+                    { departureTo: null, departureFrom: { gt: now } },
+                ],
             },
             include: {
                 passenger: {
@@ -110,6 +115,7 @@ feedRouter.get('/', async (request, response, next) => {
                         firstName: true,
                         lastName: true,
                         avatarUrl: true,
+                        phone: true,
                         vkUrl: true,
                     },
                 },
@@ -143,7 +149,7 @@ feedRouter.get('/', async (request, response, next) => {
                     firstName: item.passenger.firstName,
                     lastName: item.passenger.lastName,
                     avatarUrl: item.passenger.avatarUrl,
-                    phone: null,
+                    phone: item.passenger.phone,
                     vkUrl: item.passenger.vkUrl,
                 },
             }));
