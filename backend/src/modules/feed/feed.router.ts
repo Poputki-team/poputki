@@ -79,8 +79,8 @@ feedRouter.get('/', async (request, response, next) => {
                     date: ride.departureAt.toISOString().slice(0, 10),
                     departureAt: ride.departureAt.toISOString(),
                     arrivalAt: null,
-                    from: ride.fromCity.name,
-                    to: ride.toCity.name,
+                    from: ride.fromPoint?.trim() || ride.fromCity.name,
+                    to: ride.toPoint?.trim() || ride.toCity.name,
                     price: formatPrice(ride.price),
                     seats: ride.seatsAvailable,
                     description: ride.description,
@@ -99,10 +99,14 @@ feedRouter.get('/', async (request, response, next) => {
             return;
         }
 
+        const now = new Date();
         const requests = await prisma.passengerRequest.findMany({
             where: {
                 status: 'ACTIVE',
-                departureFrom: { gt: new Date() },
+                OR: [
+                    { departureTo: { gt: now } },
+                    { departureTo: null, departureFrom: { gt: now } },
+                ],
             },
             include: {
                 passenger: {

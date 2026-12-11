@@ -128,9 +128,14 @@ export function RideCard({
     ? formatRideTime(ride.departureAt, ride.arrivalAt)
     : formatRideTimeRange(ride.departureAt, ride.arrivalAt);
 
-  const rows: Array<{ icon: string; text: string }> = [
-    { icon: '📅', text: formatRideDate(ride.date) },
-  ];
+  const rows: Array<{ icon: string; text: string }> = [];
+  if (variant === 'templates' || (variant === 'my-rides' && ride.role === 'driver')) {
+    rows.push({
+      icon: '🛣️',
+      text: ride.direction === 'yugo-perm' ? 'Юго-Камский → Пермь' : 'Пермь → Юго-Камский',
+    });
+  }
+  rows.push({ icon: '📅', text: formatRideDate(ride.date) });
   if (time) rows.push({ icon: '⏰', text: isDriver ? time : `Отправление: ${time}` });
   if (ride.from) rows.push({ icon: '📍', text: `с: ${ride.from}` });
   if (ride.to) rows.push({ icon: '🏁', text: `до: ${ride.to}` });
@@ -262,24 +267,28 @@ export function RideCard({
       >
         {hasControls && !isEditing && (
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
-              title={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
-              onClick={() => void handleAction('copy')}
-            >
-              <CopyIcon />
-            </button>
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label="Редактировать"
-              title="Редактировать"
-              onClick={startEdit}
-            >
-              <EditIcon />
-            </button>
+            {!(isTemplateLike && ride.role === 'passenger') && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
+                title={isTemplateLike ? 'Скопировать текст' : 'Копировать'}
+                onClick={() => void handleAction('copy')}
+              >
+                <CopyIcon />
+              </button>
+            )}
+            {onSave && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label="Редактировать"
+                title="Редактировать"
+                onClick={startEdit}
+              >
+                <EditIcon />
+              </button>
+            )}
             <button
               type="button"
               className={styles.iconButton}
@@ -364,16 +373,6 @@ export function RideCard({
                           required
                           value={formatTimeInput(draft.departureAt)}
                           onChange={handleDepartureTimeChange}
-                        />
-                      </label>
-
-                      <label className={styles.field}>
-                        <span className={styles.label}>Время прибытия</span>
-                        <input
-                          className={styles.input}
-                          type="time"
-                          value={formatTimeInput(draft.arrivalAt)}
-                          onChange={handleArrivalTimeChange}
                         />
                       </label>
                     </>
@@ -524,9 +523,9 @@ export function RideCard({
               <p
                 className={styles.published}
                 role="status"
-                title="Шаблон опубликован в ленту"
+                title={`Последняя публикация: ${formatRideDate(todayDate(new Date(publishedAt)))}, ${formatRideTime(publishedAt)}`}
               >
-                Опубликовано · {formatRideDate(todayDate(new Date(publishedAt)))},{' '}
+                В ленте · {formatRideDate(todayDate(new Date(publishedAt)))},{' '}
                 {formatRideTime(publishedAt)}
               </p>
             )}

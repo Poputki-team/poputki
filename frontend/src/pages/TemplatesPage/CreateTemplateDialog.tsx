@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import type { RideTemplateInput } from '../../api/rideTemplates';
 import { Button } from '../../components/Button/Button';
@@ -59,6 +59,21 @@ export function CreateTemplateDialog({
   const fromPoints = pointsForSide(direction, 'from');
   const toPoints = pointsForSide(direction, 'to');
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
+
   const changeDirection = (nextDirection: RideDirection) => {
     const nextPoints = defaultPoints(nextDirection);
     setDirection(nextDirection);
@@ -70,11 +85,28 @@ export function CreateTemplateDialog({
     event.preventDefault();
     setSubmitError(null);
 
+    if (!departureTime || !from.trim() || !to.trim() || !seats || !price.trim()) {
+      setSubmitError('Заполните обязательные поля');
+      return;
+    }
+
+    const seatsNumber = Number(seats);
+    if (!Number.isInteger(seatsNumber) || seatsNumber < 1 || seatsNumber > 6) {
+      setSubmitError('Количество мест должно быть от 1 до 6');
+      return;
+    }
+
     try {
       const [yugoCity, permCity] = await Promise.all([findCity('Юго-Камский'), findCity('Пермь')]);
 
       const fromCity = direction === 'yugo-perm' ? yugoCity : permCity;
       const toCity = direction === 'yugo-perm' ? permCity : yugoCity;
+
+      const priceValue = price.trim();
+      if (priceValue === '' || Number.isNaN(Number(priceValue)) || Number(priceValue) < 0) {
+        setSubmitError('Укажите корректную цену');
+        return;
+      }
 
       onCreate({
         fromCityId: fromCity.id,
@@ -82,7 +114,7 @@ export function CreateTemplateDialog({
         departureTime,
         fromPoint: from.trim(),
         toPoint: to.trim(),
-        price: price.trim() || '0',
+        price: priceValue,
         seatsTotal: Number(seats),
         description: description.trim() || null,
         amenities: [],
@@ -119,11 +151,12 @@ export function CreateTemplateDialog({
             <label className={styles.field}>
               <span className={styles.label}>Время отправления *</span>
               <input
-                className={styles.input}
+                className={`${styles.input} ${submitError && !departureTime ? styles.inputError : ''}`.trim()}
                 type="time"
                 required
                 value={departureTime}
                 onChange={(event) => setDepartureTime(event.target.value)}
+                aria-invalid={submitError && !departureTime ? true : undefined}
               />
             </label>
 
@@ -160,28 +193,31 @@ export function CreateTemplateDialog({
             </label>
 
             <label className={styles.field}>
-              <span className={styles.label}>Цена, ₽</span>
+              <span className={styles.label}>Цена, ₽ *</span>
               <input
-                className={styles.input}
+                className={`${styles.input} ${submitError && !price.trim() ? styles.inputError : ''}`.trim()}
                 type="number"
                 min="0"
                 max="20000"
                 step="0.01"
+                required
                 value={price}
                 onChange={(event) => setPrice(event.target.value)}
+                aria-invalid={submitError && !price.trim() ? true : undefined}
               />
             </label>
 
             <label className={styles.field}>
               <span className={styles.label}>Мест *</span>
               <input
-                className={styles.input}
+                className={`${styles.input} ${submitError && !seats ? styles.inputError : ''}`.trim()}
                 type="number"
                 min="1"
                 max="6"
                 required
                 value={seats}
                 onChange={(event) => setSeats(event.target.value)}
+                aria-invalid={submitError && !seats ? true : undefined}
               />
             </label>
 
@@ -196,7 +232,7 @@ export function CreateTemplateDialog({
             </label>
           </div>
 
-          {submitError && <p role="alert">{submitError}</p>}
+          {submitError && <p className={styles.error} role="alert">{submitError}</p>}
 
           <div className={styles.actions}>
             <Button

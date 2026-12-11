@@ -4,10 +4,13 @@ type ApiRide = {
   id: string;
   templateId: string | null;
   departureAt: string;
+  createdAt?: string;
   price: string;
   seatsTotal: number;
   seatsAvailable: number;
   description: string | null;
+  fromPoint?: string | null;
+  toPoint?: string | null;
   driver: {
     firstName: string;
     lastName: string;
@@ -42,11 +45,12 @@ function toCard(ride: ApiRide): RideCardData | null {
     date: ride.departureAt.slice(0, 10),
     departureAt: ride.departureAt,
     arrivalAt: null,
-    from: ride.fromCity.name,
-    to: ride.toCity.name,
+    from: ride.fromPoint?.trim() || ride.fromCity.name,
+    to: ride.toPoint?.trim() || ride.toCity.name,
     price: Number(ride.price),
     seats: ride.seatsAvailable,
     description: ride.description,
+    createdAt: ride.createdAt,
   };
 }
 

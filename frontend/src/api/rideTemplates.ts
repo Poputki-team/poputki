@@ -3,6 +3,7 @@ export type RideTemplate = {
   fromCityId: string;
   toCityId: string;
   departureTime: string;
+  departureDate: string;
   fromPoint: string;
   toPoint: string;
   price: string;
@@ -26,6 +27,7 @@ export type RideTemplateInput = {
   fromCityId: string;
   toCityId: string;
   departureTime: string;
+  departureDate?: string;
   fromPoint: string;
   toPoint: string;
   price: string;

@@ -135,6 +135,7 @@ rideTemplatesRouter.post('/', async (request, response, next) => {
                 description: input.description ?? null,
                 amenities: input.amenities,
                 departureTime: input.departureTime,
+                departureDate: input.departureDate ?? '',
                 fromPoint: input.fromPoint,
                 toPoint: input.toPoint,
             },
@@ -230,6 +231,9 @@ rideTemplatesRouter.patch('/:id', async (request, response, next) => {
                 ...(input.departureTime !== undefined
                     ? { departureTime: input.departureTime }
                     : {}),
+                ...(input.departureDate !== undefined
+                    ? { departureDate: input.departureDate }
+                    : {}),
                 ...(input.fromPoint !== undefined ? { fromPoint: input.fromPoint } : {}),
                 ...(input.toPoint !== undefined ? { toPoint: input.toPoint } : {}),
             },
@@ -301,17 +305,12 @@ rideTemplatesRouter.post('/:id/publish', async (request, response, next) => {
 
         const parsed = PublishRideTemplateSchema.safeParse(request.body);
 
-        if (
-            !parsed.success ||
-            new Date(parsed.data?.departureAt ?? '').getTime() <= Date.now()
-        ) {
+        if (!parsed.success) {
             response.status(400).json({
                 error: {
                     code: 'VALIDATION_ERROR',
-                    message: 'Укажите дату отправления в будущем',
-                    ...(parsed.success
-                        ? {}
-                        : { details: validationDetails(parsed.error) }),
+                    message: 'Проверьте дату отправления',
+                    details: validationDetails(parsed.error),
                 },
             });
             return;

@@ -109,6 +109,7 @@ model RideTemplate {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   departureTime String   @default("08:00") @db.VarChar(5)
+  departureDate String   @default("") @db.VarChar(10)
   fromPoint     String   @default("") @db.VarChar(150)
   toPoint       String   @default("") @db.VarChar(150)
 

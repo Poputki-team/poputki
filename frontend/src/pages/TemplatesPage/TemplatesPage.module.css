@@ -85,7 +85,7 @@
   }
 
   .actionButtons {
-    flex: 0 0 auto;
+    flex: 1 0 100%;
     flex-direction: row;
   }
 }

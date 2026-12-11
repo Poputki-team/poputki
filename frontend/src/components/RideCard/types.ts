@@ -29,6 +29,8 @@ export type RideCardData = {
   /** Количество мест — показывается только для карточек водителя. */
   seats?: number | null;
   description?: string | null;
+  /** Когда запись создана (ISO). */
+  createdAt?: string;
 };
 
 /** Шаблон хранится без даты: она подставляется при показе карточки. */

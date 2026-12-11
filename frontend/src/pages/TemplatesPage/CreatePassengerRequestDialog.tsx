@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 
 import { createPassengerRequest, type PassengerRequestInput } from '../../api/passengerRequests';
@@ -42,12 +42,21 @@ function localDateTimeToIso(value: string): string {
   return date.toISOString();
 }
 
+function toDateTimeInputValue(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function nowForDateTimeInput(): string {
+  return toDateTimeInputValue(new Date());
+}
+
 export function CreatePassengerRequestDialog({ initialDirection, onClose, onCreated }: Props) {
   const [direction, setDirection] = useState(initialDirection);
   const points = defaultPoints(initialDirection);
   const [fromPoint, setFromPoint] = useState(points.from);
   const [toPoint, setToPoint] = useState(points.to);
-  const [departureFrom, setDepartureFrom] = useState('');
+  const [departureFrom, setDepartureFrom] = useState(nowForDateTimeInput);
   const [departureTo, setDepartureTo] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -57,6 +66,21 @@ export function CreatePassengerRequestDialog({ initialDirection, onClose, onCrea
     mutationFn: createPassengerRequest,
     onSuccess: onCreated,
   });
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [onClose]);
 
   function changeDirection(nextDirection: RideDirection) {
     const nextPoints = defaultPoints(nextDirection);
@@ -69,6 +93,16 @@ export function CreatePassengerRequestDialog({ initialDirection, onClose, onCrea
     event.preventDefault();
     setFormError(null);
 
+    if (!fromPoint.trim() || !toPoint.trim() || !departureFrom || !departureTo || !price.trim()) {
+      setFormError('Заполните обязательные поля');
+      return;
+    }
+
+    if (new Date(departureTo).getTime() < new Date(departureFrom).getTime()) {
+      setFormError('Время "не позже" не может быть раньше времени "не раньше"');
+      return;
+    }
+
     try {
       const [yugo, perm] = await Promise.all([findCity('Юго-Камский'), findCity('Пермь')]);
 
@@ -79,8 +113,8 @@ export function CreatePassengerRequestDialog({ initialDirection, onClose, onCrea
         fromCityId: fromCity.id,
         toCityId: toCity.id,
         departureFrom: localDateTimeToIso(departureFrom),
-        ...(departureTo ? { departureTo: localDateTimeToIso(departureTo) } : {}),
-        ...(price.trim() ? { price: price.trim() } : {}),
+        departureTo: localDateTimeToIso(departureTo),
+        price: price.trim(),
         description:
           [fromPoint.trim(), toPoint.trim(), description.trim()].filter(Boolean).join(' — ') ||
           null,
@@ -109,56 +143,63 @@ export function CreatePassengerRequestDialog({ initialDirection, onClose, onCrea
           <DirectionSwitch value={direction} onChange={changeDirection} />
 
           <label className={styles.field}>
-            <span className={styles.label}>Откуда</span>
+            <span className={styles.label}>Откуда *</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${formError && !fromPoint.trim() ? styles.inputError : ''}`.trim()}
               required
               value={fromPoint}
               onChange={(event) => setFromPoint(event.target.value)}
+              aria-invalid={formError && !fromPoint.trim() ? true : undefined}
             />
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Куда</span>
+            <span className={styles.label}>Куда *</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${formError && !toPoint.trim() ? styles.inputError : ''}`.trim()}
               required
               value={toPoint}
               onChange={(event) => setToPoint(event.target.value)}
+              aria-invalid={formError && !toPoint.trim() ? true : undefined}
             />
           </label>
 
           <label className={styles.field}>
             <span className={styles.label}>Отправление не раньше *</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${formError && !departureFrom ? styles.inputError : ''}`.trim()}
               type="datetime-local"
               required
               value={departureFrom}
               onChange={(event) => setDepartureFrom(event.target.value)}
+              aria-invalid={formError && !departureFrom ? true : undefined}
             />
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Отправление не позже</span>
+            <span className={styles.label}>Отправление не позже *</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${formError && !departureTo ? styles.inputError : ''}`.trim()}
               type="datetime-local"
+              required
               value={departureTo}
               onChange={(event) => setDepartureTo(event.target.value)}
+              aria-invalid={formError && !departureTo ? true : undefined}
             />
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Желаемая цена, ₽</span>
+            <span className={styles.label}>Желаемая цена, ₽ *</span>
             <input
-              className={styles.input}
+              className={`${styles.input} ${formError && !price.trim() ? styles.inputError : ''}`.trim()}
               type="number"
               min="0"
               max="20000"
               step="0.01"
+              required
               value={price}
               onChange={(event) => setPrice(event.target.value)}
+              aria-invalid={formError && !price.trim() ? true : undefined}
             />
           </label>
 
@@ -172,7 +213,7 @@ export function CreatePassengerRequestDialog({ initialDirection, onClose, onCrea
             />
           </label>
 
-          {formError && <p role="alert">{formError}</p>}
+          {formError && <p className={styles.error} role="alert">{formError}</p>}
 
           <div className={styles.actions}>
             <Button className={styles.actionButton} type="submit" disabled={mutation.isPending}>

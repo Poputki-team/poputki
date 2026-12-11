@@ -95,3 +95,12 @@ export async function fetchMyPassengerRequests(): Promise<RideCardData[]> {
     .map(toCard)
     .filter((request): request is RideCardData => request !== null);
 }
+
+export async function deletePassengerRequest(id: string): Promise<void> {
+  const response = await fetch(`/api/passenger-requests/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+
+  if (!response.ok) throw new Error(await readError(response));
+}

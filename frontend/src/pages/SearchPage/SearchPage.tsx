@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { fetchFeed } from '../../api/feed';
@@ -7,15 +8,19 @@ import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitc
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
-import { parseRole, type RideRole } from '../../lib/role';
+import { resolveRole, writeStoredRole, type RideRole } from '../../lib/role';
 import { parseDirection, type RideDirection } from '../../lib/route';
 import styles from './SearchPage.module.css';
 
 export function SearchPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const role = parseRole(searchParams.get('role'));
+  const role = resolveRole(searchParams.get('role'));
   const direction = parseDirection(searchParams.get('direction'));
+
+  useEffect(() => {
+    writeStoredRole(role);
+  }, [role]);
 
   const ridesQuery = useQuery({
     queryKey: ['feed', role, direction],

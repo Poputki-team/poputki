@@ -8,6 +8,7 @@ const templateFields = {
     description: z.string().trim().max(500).nullable().optional(),
     amenities: z.array(z.string().trim().min(1)).default([]),
     departureTime: z.string().regex(/^\d{2}:\d{2}$/),
+    departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     fromPoint: z.string().trim().min(1).max(150),
     toPoint: z.string().trim().min(1).max(150),
 };
@@ -33,6 +34,7 @@ export const UpdateRideTemplateSchema = z
         amenities: templateFields.amenities.optional(),
         isActive: z.boolean().optional(),
         departureTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         fromPoint: z.string().trim().min(1).max(150).optional(),
         toPoint: z.string().trim().min(1).max(150).optional(),
     })

@@ -14,10 +14,6 @@ export const CreateRideSchema = z
         path: ['toCityId'],
         message: 'Города отправления и прибытия должны отличаться',
     })
-    .refine((value) => new Date(value.departureAt).getTime() > Date.now(), {
-        path: ['departureAt'],
-        message: 'Дата отправления должна быть в будущем',
-    })
     .refine(
         (value) => Number(value.price) >= 0 && Number(value.price) <= 20_000,
         {

@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { fetchMyRides } from '../../api/myRides';
-import { fetchMyPassengerRequests } from '../../api/passengerRequests';
+import { deleteMyRide, fetchMyRides } from '../../api/myRides';
+import { deletePassengerRequest, fetchMyPassengerRequests } from '../../api/passengerRequests';
 import {
   createRideTemplate,
   deleteRideTemplate,
@@ -15,13 +15,13 @@ import {
   type RideTemplatePatch,
 } from '../../api/rideTemplates';
 import { Button } from '../../components/Button/Button';
-import { DirectionSwitch } from '../../components/DirectionSwitch/DirectionSwitch';
+
 import { PageLayout } from '../../components/PageLayout/PageLayout';
 import { RideCard } from '../../components/RideCard/RideCard';
 import { RoleSwitch } from '../../components/RoleSwitch/RoleSwitch';
 import type { RideCardAction, RideCardData } from '../../components/RideCard/types';
 import { copyToClipboard } from '../../lib/clipboard';
-import { parseRole, type RideRole } from '../../lib/role';
+import { resolveRole, writeStoredRole, type RideRole } from '../../lib/role';
 import { parseDirection, type RideDirection } from '../../lib/route';
 import { buildRideClipboardText, todayDate } from '../../rides/templateRides';
 import { CreateTemplateDialog } from './CreateTemplateDialog';
@@ -68,13 +68,17 @@ export function TemplatesPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const role = parseRole(searchParams.get('role'));
+  const role = resolveRole(searchParams.get('role'));
   const direction = parseDirection(searchParams.get('direction'));
   const [view, setView] = useState<TemplatesView>('templates');
   const activeView: TemplatesView = role === 'passenger' ? 'rides' : view;
   const [isCreateOpen, setCreateOpen] = useState(false);
   const [isPassengerRequestOpen, setPassengerRequestOpen] = useState(false);
   const [templateDates, setTemplateDates] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    writeStoredRole(role);
+  }, [role]);
 
   const templatesQuery = useQuery({
     queryKey: ['ride-templates', 'me'],
@@ -124,10 +128,27 @@ export function TemplatesPage() {
     },
   });
 
+  const deletePassengerRequestMutation = useMutation({
+    mutationFn: (id: string) => deletePassengerRequest(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-passenger-requests'] });
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+
+  const deleteRideMutation = useMutation({
+    mutationFn: (id: string) => deleteMyRide(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['my-rides'] });
+      await queryClient.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+
   const publishMutation = useMutation({
     mutationFn: ({ id, departureAt }: { id: string; departureAt: string }) =>
       publishRideTemplate(id, departureAt),
     onSuccess: async () => {
+      setView('rides');
       await queryClient.invalidateQueries({ queryKey: ['my-rides'] });
       await queryClient.invalidateQueries({ queryKey: ['feed'] });
     },
@@ -139,25 +160,13 @@ export function TemplatesPage() {
     setSearchParams(params, { replace: true });
   };
 
-  const changeDirection = (nextDirection: RideDirection) => {
-    const params = new URLSearchParams(searchParams);
-    params.set('direction', nextDirection);
-    setSearchParams(params, { replace: true });
-  };
-
   const templates = useMemo(() => templatesQuery.data ?? [], [templatesQuery.data]);
   const visibleTemplates = useMemo(
     () =>
-      templates
-        .filter((template) => {
-          const isYugo = template.fromCity.name.trim().toLocaleLowerCase('ru-RU') === 'юго-камский';
-
-          return (direction === 'yugo-perm') === isYugo;
-        })
-        .map((template) =>
-          templateToCard(template, templateDates[template.id] ?? todayDate())
-        ),
-    [templates, direction, templateDates]
+      templates.map((template) =>
+        templateToCard(template, templateDates[template.id] ?? (template.departureDate || todayDate()))
+      ),
+    [templates, templateDates]
   );
 
   const rides =
@@ -172,9 +181,10 @@ export function TemplatesPage() {
     for (const ride of ridesQuery.data ?? []) {
       if (!ride.templateId) continue;
 
+      const publishedAt = ride.createdAt ?? ride.departureAt;
       const current = result[ride.templateId];
-      if (!current || ride.departureAt > current) {
-        result[ride.templateId] = ride.departureAt;
+      if (!current || publishedAt > current) {
+        result[ride.templateId] = publishedAt;
       }
     }
 
@@ -234,6 +244,7 @@ export function TemplatesPage() {
           fromCityId: fromIsYugo ? template.fromCityId : template.toCityId,
           toCityId: fromIsYugo ? template.toCityId : template.fromCityId,
           departureTime,
+          departureDate: card.date,
           fromPoint: card.from.trim(),
           toPoint: card.to.trim(),
           ...(card.price != null ? { price: card.price.toFixed(2) } : {}),
@@ -254,6 +265,15 @@ export function TemplatesPage() {
     if (action === 'copy') {
       return copyToClipboard(buildRideClipboardText(ride));
     }
+
+    if (action === 'delete' && role === 'passenger') {
+      await deletePassengerRequestMutation.mutateAsync(ride.id);
+      return;
+    }
+
+    if (action === 'delete' && role === 'driver') {
+      await deleteRideMutation.mutateAsync(ride.id);
+    }
   };
 
   const handleCreate = (input: RideTemplateInput) => {
@@ -262,7 +282,12 @@ export function TemplatesPage() {
   };
 
   const pageError =
-    createMutation.error ?? updateMutation.error ?? deleteMutation.error ?? publishMutation.error;
+    createMutation.error ??
+    updateMutation.error ??
+    deleteMutation.error ??
+    deletePassengerRequestMutation.error ??
+    deleteRideMutation.error ??
+    publishMutation.error;
 
   return (
     <>
@@ -306,8 +331,6 @@ export function TemplatesPage() {
                 </button>
               )}
             </div>
-
-            <DirectionSwitch value={direction} onChange={changeDirection} />
 
             <div className={styles.actionButtons}>
               {role === 'driver' && activeView === 'templates' && (
@@ -365,16 +388,14 @@ export function TemplatesPage() {
             </p>
           ) : rides.length > 0 ? (
             <div className={styles.cards}>
-              {rides
-                .filter((ride) => ride.direction === direction)
-                .map((ride) => (
-                  <RideCard
-                    key={ride.id}
-                    ride={ride}
-                    variant={role === 'driver' ? 'my-rides' : 'published'}
-                    onAction={handleRideAction}
-                  />
-                ))}
+              {rides.map((ride) => (
+                <RideCard
+                  key={ride.id}
+                  ride={ride}
+                  variant="my-rides"
+                  onAction={handleRideAction}
+                />
+              ))}
             </div>
           ) : (
             <p className={styles.hint}>

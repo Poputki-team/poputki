@@ -92,6 +92,17 @@
   flex: 1;
 }
 
+.error {
+  color: var(--color-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.inputError {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-surface);
+}
+
 @media (min-width: 520px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
