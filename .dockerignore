@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/coverage
+**/.vite
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea
+.vscode
+backend/backups
+frontend/src/**/*.test.*
+backend/tests
+README.md
+docs
