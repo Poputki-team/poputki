@@ -119,7 +119,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: shared-package
-          path: ../../shared/dist
+          path: ../shared/dist
 
       - name: Установить зависимости
         run: npm ci
