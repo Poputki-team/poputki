@@ -1,6 +1,17 @@
-# PostgreSQL для локальной разработки на хосте.
-# В Dev Container используется .devcontainer/docker-compose.yml — эти два файла
-# нельзя поднимать одновременно, иначе оба займут порт 5432.
+# Попутки — полный стек в одном docker-compose: PostgreSQL + backend + frontend.
+#
+# Запуск:
+#   cp .env.example .env        # укажите VK_CLIENT_ID (обязателен для бэкенда)
+#   docker compose up -d
+#
+# Сервисы:
+#   db        : PostgreSQL на хост-порту 5433
+#   backend   : API на 3001 (prisma migrate + tsx watch с hot-reload)
+#   frontend  : Vite dev server на хост-порту 80 (прокси /api → backend:3001)
+#
+# Внимание: в Dev Container используется .devcontainer/docker-compose.yml.
+# Эти два файла нельзя поднимать одновременно (конфликт сервиса Postgres).
+
 services:
   db:
     image: postgres:17
@@ -8,16 +19,63 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: poputki
+      POSTGRES_DB: popupki
     ports:
       - '5433:5432'
     volumes:
-      - poputki-postgres-data:/var/lib/postgresql/data
+      - Popupki-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d poputki']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d popupki']
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - Popupki-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/popupki
+      CORS_ORIGIN: http://localhost
+      FRONTEND_URL: http://localhost
+      SESSION_COOKIE_NAME: popupki_session
+      SESSION_TTL_DAYS: '30'
+      VK_CLIENT_ID: 54921267
+      VK_REDIRECT_URI: http://localhost/api/auth/vk/callback
+      VK_STATE_COOKIE_NAME: popupki_vk_state
+      VK_STATE_TTL_SECONDS: '300'
+      # VK_SERVICE_TOKEN: ${VK_SERVICE_TOKEN}  # только для конфиденциального VK-приложения
+    ports:
+      - '3001:3001'
+    networks:
+      - Popupki-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:3001
+    ports:
+      - '80:5173'
+    networks:
+      - Popupki-network
+
+networks:
+  Popupki-network:
+    driver: bridge
 
 volumes:
-  poputki-postgres-data:
+  Popupki-postgres-data:

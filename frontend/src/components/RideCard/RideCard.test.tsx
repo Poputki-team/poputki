@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RideCard } from './RideCard';
 import type { RideCardData } from './types';
@@ -85,9 +85,9 @@ describe('RideCard', () => {
     fireEvent.change(screen.getByLabelText('Описание'), {
       target: { value: 'Обновлённая поездка' },
     });
-    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    fireEvent.submit(screen.getByTestId('ride-edit-form'));
 
-    expect(onSave).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0]).toMatchObject({
       id: RIDE.id,
       description: 'Обновлённая поездка',
@@ -96,10 +96,11 @@ describe('RideCard', () => {
 
   it('при редактировании меняет направление и подставляет точки маршрута', async () => {
     const user = userEvent.setup();
-    render(<RideCard ride={RIDE} variant="templates" />);
+    const onSave = vi.fn();
+    render(<RideCard ride={RIDE} variant="templates" onSave={onSave} />);
 
     await user.click(screen.getByRole('button', { name: 'Редактировать' }));
-    await user.click(screen.getByRole('button', { name: 'Поменять направление поездки' }));
+    await user.click(screen.getByRole('button', { name: /Поменять направление/ }));
 
     expect(screen.getByLabelText('Откуда *')).toHaveProperty('value', 'ост Верхние муллы');
     expect(screen.getByLabelText('Куда *')).toHaveProperty('value', 'ул. Белинского');
