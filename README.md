@@ -108,6 +108,39 @@ npm run dev:vk            # http://localhost, порт 80
 Проверка API: `curl http://localhost:3001/api/health` → `{"ok":true}`.
 Проверка записи в БД: `cd backend && npm test` или `npm run demo:auth`.
 
+## Docker (весь стек)
+
+Поднять базу, бэкенд и фронтенд одной командой:
+
+```bash
+# 1. Переменные окружения
+cp .env.example .env      # укажите VK_CLIENT_ID (обязателен для бэкенда)
+
+# 2. Вся инфраструктура
+docker compose up -d
+
+# db      → http://localhost:5433 (PostgreSQL)
+# backend → http://localhost:3001 (API)
+# frontend→ http://localhost:80    (Vite dev server, /api проксируется на backend)
+#                                         VK ID требует именно 80-й порт
+
+docker compose logs -f backend   # посмотреть логи бэкенда
+docker compose down              # остановить
+```
+
+Бэкенд применяет миграции Prisma при старте (`prisma migrate deploy`) и запускается
+в режиме `tsx watch` (hot-reload). Фронтенд проксирует `/api` на бэкенд через
+`VITE_API_PROXY_TARGET=http://backend:3001`.
+
+> VK ID пускает `http://localhost` только на 80-м порту. В Docker фронтенд
+> В Docker фронтенд работает на хост-порту 80, поэтому вход через VK ID в
+> контейнере работает из коробки (бэкенд использует `FRONTEND_URL=http://localhost` и
+> `VK_REDIRECT_URI=http://localhost/api/auth/vk/callback`).
+> Подробнее — [`docs/AUTH_VK.md`](docs/AUTH_VK.md).
+
+Внимание: в Dev Container используется `.devcontainer/docker-compose.yml`.
+Эти два файла нельзя поднимать одновременно (конфликт сервиса PostgreSQL).
+
 ## Тесты
 
 | Инструмент | Зачем |

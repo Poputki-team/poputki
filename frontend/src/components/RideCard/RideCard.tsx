@@ -333,7 +333,7 @@ export function RideCard({
         </div>
 
         {isEditing ? (
-          <form className={styles.editForm} onSubmit={handleSave}>
+          <form className={styles.editForm} onSubmit={handleSave} data-testid="ride-edit-form">
             <DirectionSwitch value={draft.direction} onChange={changeDirection} />
 
             <div className={styles.editGrid}>

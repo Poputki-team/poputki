@@ -157,7 +157,8 @@ describe('TemplatesPage — дата шаблона', () => {
       expect(published.getMinutes()).toBe(15);
     });
 
-    expect(await screen.findByText(/Опубликовано/)).toBeTruthy();
+    // После публикации открывается режим «Мои поездки» с опубликованной поездкой
+    expect(await screen.findByText(formatRideDate(tomorrow))).toBeTruthy();
   });
 
   it('публикует прошедшее сегодняшнее время на завтра без ошибки', async () => {
@@ -192,6 +193,8 @@ describe('TemplatesPage — дата шаблона', () => {
     });
 
     expect(screen.queryByText('Дата и время отправления должны быть в будущем.')).toBeNull();
-    expect(await screen.findByText(/Опубликовано/)).toBeTruthy();
+    // После публикации открывается режим «Мои поездки» с опубликованной поездкой
+    expect(await screen.findByText('с: Юго-Камский')).toBeTruthy();
+    expect(await screen.findByText('до: Пермь')).toBeTruthy();
   });
 });
