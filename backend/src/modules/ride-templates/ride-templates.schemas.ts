@@ -31,7 +31,7 @@ export const UpdateRideTemplateSchema = z
         price: templateFields.price.optional(),
         seatsTotal: templateFields.seatsTotal.optional(),
         description: templateFields.description,
-        amenities: templateFields.amenities.optional(),
+        amenities: z.array(z.string().trim().min(1)).optional(),
         isActive: z.boolean().optional(),
         departureTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
         departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
